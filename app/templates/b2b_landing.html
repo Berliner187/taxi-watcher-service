@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth bg-void-black text-silver">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAXI WATCHER | B2B API Infrastructure</title>
+    <meta name="description" content="Инфраструктурный API для получения цен Яндекс.Такси в реальном времени. Инженерия для бизнеса.">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'void-black': '#000000',
+                        'obsidian': '#0e0f11',
+                        'carbon': '#141617',
+                        'graphite': '#1d2023',
+                        'slate': '#21223a',
+                        'ash': '#303438',
+                        'fog': '#61626b',
+                        'smoke': '#8d8d96',
+                        'silver': '#cfcfd3',
+                        'paper-white': '#ffffff',
+                        'signal-violet': '#b6abff',
+                        'live-wire': '#eef35f',
+                        'circuit-teal': '#00cbaa',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    },
+                    boxShadow: {
+                        'subtle-inset': 'inset 0 0 0 0.5px rgba(255, 255, 255, 0.1)',
+                        'btn-inset': 'inset 0 2.5px 0 -2px rgba(255, 255, 255, 0.4)',
+                        'input-inset': 'inset 0 0 0 1px #303438, inset 0 2px 4px rgba(0,0,0,0.5)',
+                    },
+                    letterSpacing: {
+                        'tight-hd': '-0.02em',
+                        'tight-ds': '-0.018em',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono-ui { font-family: 'JetBrains Mono', monospace; }
+        
+        .btn-primary {
+            background-color: #eef35f;
+            color: #000000;
+            border-radius: 50px;
+            padding: 12px 24px;
+            font-weight: 500;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: inset 0 2.5px 0 -2px rgba(255, 255, 255, 0.6);
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: #ffffff;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: 500;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.15);
+            transition: all 0.2s ease;
+        }
+        .btn-secondary:hover { background-color: rgba(255,255,255,0.05); }
+
+        .eyebrow-badge {
+            background-color: #1d2023;
+            color: #ffffff;
+            border-radius: 50px;
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+            letter-spacing: 0.01em;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0e0f11; }
+        ::-webkit-scrollbar-thumb { background: #303438; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #61626b; }
+    </style>
+</head>
+<body class="antialiased selection:bg-signal-violet selection:text-void-black">
+
+    <!-- Топ-бар Onboarding Banner -->
+    <div class="bg-signal-violet w-full py-2.5 px-4 text-center">
+        <span class="text-void-black text-sm font-medium tracking-tight">
+            Инфраструктура B2B API запущена. <span class="opacity-70 mx-2">|</span> <a href="#form" class="font-bold hover:underline">Получить тестовый ключ →</a>
+        </span>
+    </div>
+
+    <!-- Навигация -->
+    <header class="w-full max-w-[1200px] mx-auto px-6 py-6 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 2L12 22 M2 12L22 12 M4.9 4.9L19.1 19.1 M4.9 19.1L19.1 4.9"></path>
+            </svg>
+            <span class="text-paper-white font-medium tracking-tight">Taxi Watcher</span>
+        </div>
+        
+        <div class="hidden md:flex items-center space-x-6 text-sm font-medium text-silver">
+            <a href="#features" class="hover:text-paper-white transition">Архитектура</a>
+            <a href="#terminal" class="hover:text-paper-white transition">Спецификация</a>
+            <a href="#pricing" class="hover:text-paper-white transition">Тарифы</a>
+            <a href="/b2b/login" class="hover:text-paper-white transition">Войти в ЛК</a>
+            <a href="#form" class="btn-primary ml-4">Запросить доступ</a>
+        </div>
+        <div class="md:hidden">
+            <a href="/b2b/login" class="btn-secondary text-sm">ЛК</a>
+        </div>
+    </header>
+
+    <main class="max-w-[1200px] mx-auto px-6">
+        
+        <!-- HERO -->
+        <section class="py-20 md:py-32 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center border-b border-ash border-opacity-30">
+            <div class="space-y-8">
+                <div class="eyebrow-badge">
+                    <span class="w-2 h-2 rounded-full bg-live-wire mr-2 shadow-[0_0_8px_rgba(238,243,95,0.4)]"></span>
+                    SYSTEM_STATUS: ONLINE 99.9%
+                </div>
+                
+                <h1 class="text-5xl sm:text-6xl md:text-[68px] font-light text-paper-white leading-[1.1] tracking-tight-ds">
+                    Парсинг цен Яндекс.Такси. <br>
+                    <span class="text-live-wire font-normal">Без ограничений.</span>
+                </h1>
+                
+                <p class="text-lg text-silver leading-[1.7] max-w-xl">
+                    Прямой инфраструктурный эндпоинт для логистики и e-commerce. Получайте точную стоимость, тарифы, повышенный спрос (surge) и время подачи. Без капчи, без банов IP и без бюрократии.
+                </p>
+
+                <div class="flex items-center space-x-4 pt-4">
+                    <a href="#form" class="btn-primary">
+                        Получить API-ключ
+                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </a>
+                    <a href="#terminal" class="btn-secondary">
+                        Смотреть JSON
+                    </a>
+                </div>
+            </div>
+
+            <!-- Иллюстрация: Схема архитектуры (Twingate style diagram) -->
+            <div class="relative w-full aspect-square max-w-md mx-auto opacity-90">
+                <!-- Концентрические круги -->
+                <div class="absolute inset-0 rounded-full border border-ash opacity-30 scale-100"></div>
+                <div class="absolute inset-4 rounded-full border border-ash opacity-50 scale-75"></div>
+                <div class="absolute inset-8 rounded-full border border-ash opacity-70 scale-50"></div>
+                
+                <!-- Ноды -->
+                <div class="absolute top-[15%] left-[20%] w-10 h-10 bg-obsidian border border-circuit-teal rounded-lg shadow-subtle flex items-center justify-center text-circuit-teal font-mono-ui text-xs">A</div>
+                <div class="absolute bottom-[20%] right-[15%] w-10 h-10 bg-obsidian border border-circuit-teal rounded-lg shadow-subtle flex items-center justify-center text-circuit-teal font-mono-ui text-xs">B</div>
+                <div class="absolute top-[40%] right-[10%] w-3 h-3 bg-signal-violet rounded-full shadow-[0_0_12px_rgba(182,171,255,0.6)]"></div>
+                
+                <!-- Центральный хаб -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-carbon shadow-subtle rounded-2xl border border-ash flex items-center justify-center z-10">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#eef35f" stroke-width="1.5">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <!-- Status pip -->
+                    <div class="absolute -top-2 -right-2 bg-live-wire text-void-black text-[10px] font-bold px-2 py-0.5 rounded-full shadow-btn-inset">200</div>
+                </div>
+
+                <!-- Соединительные линии (SVG) -->
+                <svg class="absolute inset-0 w-full h-full -z-10" viewBox="0 0 100 100">
+                    <line x1="25" y1="20" x2="50" y2="50" stroke="#00cbaa" stroke-width="0.5" stroke-dasharray="2 2" />
+                    <line x1="80" y1="80" x2="50" y2="50" stroke="#00cbaa" stroke-width="0.5" stroke-dasharray="2 2" />
+                </svg>
+            </div>
+        </section>
+
+        <!-- TERMINAL (JSON SHOWCASE) -->
+        <section id="terminal" class="py-24 border-b border-ash border-opacity-30 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <div class="lg:col-span-5 space-y-6">
+                <h2 class="text-[32px] md:text-5xl font-light text-paper-white leading-[1.2] tracking-tight-hd">
+                    Один запрос. <br>Полная <span class="text-signal-violet font-normal">аналитика.</span>
+                </h2>
+                <p class="text-silver text-base leading-[1.7]">
+                    Передайте координаты или физические адреса. Наш шлюз автоматически проведет геокодинг, рассчитает маршрут и вернет чистый JSON со всеми тарифами, базовой ценой и текущим коэффициентом (Surge).
+                </p>
+                <ul class="space-y-4 pt-4 text-sm text-silver font-medium">
+                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Автоматический геокодинг</li>
+                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Разделение цены: базовая и с учетом спроса</li>
+                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Время подачи и дистанция</li>
+                </ul>
+            </div>
+
+            <div class="lg:col-span-7 w-full bg-obsidian rounded-xl shadow-subtle p-2">
+                <!-- Макет окна терминала -->
+                <div class="flex items-center px-4 py-3 border-b border-ash border-opacity-50">
+                    <div class="flex space-x-2">
+                        <div class="w-3 h-3 rounded-full bg-ash"></div>
+                        <div class="w-3 h-3 rounded-full bg-ash"></div>
+                        <div class="w-3 h-3 rounded-full bg-ash"></div>
+                    </div>
+                    <div class="ml-4 font-mono-ui text-xs text-smoke">POST /api/v1/estimate</div>
+                </div>
+                <!-- Код -->
+                <div class="p-6 overflow-x-auto">
+<pre class="font-mono-ui text-[13px] leading-[1.6]"><code class="text-paper-white">{
+  <span class="text-circuit-teal">"status"</span>: <span class="text-live-wire">"success"</span>,
+  <span class="text-circuit-teal">"timestamp"</span>: <span class="text-signal-violet">1723124761</span>,
+  <span class="text-circuit-teal">"data"</span>: {
+    <span class="text-circuit-teal">"from"</span>: <span class="text-live-wire">"Москва, улица Леси Украинки, 4к1</span>,
+    <span class="text-circuit-teal">"to"</span>: <span class="text-live-wire">"Москва, Люсиновская улица, 7/8с1"</span>,
+    <span class="text-circuit-teal">"tariff"</span>: <span class="text-live-wire">"econom"</span>,
+    <span class="text-smoke">/* Финальная цена списания (RUB) */</span>
+    <span class="text-circuit-teal">"price"</span>: <span class="text-signal-violet">2050</span>,
+    <span class="text-smoke">/* Цена без кэфа повышенного спроса */</span>
+    <span class="text-circuit-teal">"base_price"</span>: <span class="text-signal-violet">1339</span>,
+    <span class="text-circuit-teal">"surge_active"</span>: <span class="text-signal-violet">true</span>,
+    <span class="text-circuit-teal">"distance"</span>: <span class="text-live-wire">"24,78 км"</span>,
+    <span class="text-circuit-teal">"wait_time"</span>: <span class="text-live-wire">"~ 3 мин"</span>
+  }
+}</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3-COL FEATURES GRID -->
+        <section id="features" class="py-24 border-b border-ash border-opacity-30">
+            <h2 class="text-[32px] md:text-[48px] font-light text-paper-white leading-[1.2] tracking-tight-hd text-center mb-16">
+                Спроектировано для <span class="text-signal-violet font-normal">нагрузок</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
+                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-circuit-teal">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Никаких блокировок</h3>
+                    <p class="text-silver text-base leading-[1.7] mt-3">Мы сами управляем ротацией IP и заголовками. Ваша система получает данные без обрывов соединения и решения капчи.</p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
+                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-live-wire">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Низкая задержка</h3>
+                    <p class="text-silver text-base leading-[1.7] mt-3">Ответ API за <span class="text-paper-white">200–800мс</span>. Встроенное кэширование геокодинга обеспечивает моментальный доступ к тарифам.</p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
+                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-signal-violet">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M3 9h18M9 21V9"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Интеграция за минуты</h3>
+                    <p class="text-silver text-base leading-[1.7] mt-3">Используйте стандартный <code class="font-mono-ui text-xs text-signal-violet bg-carbon px-1 py-0.5 rounded">X-API-Key</code>. Готово к работе с Python, Node.js, Go и PHP из коробки.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRICING -->
+        <section id="pricing" class="py-24 border-b border-ash border-opacity-30">
+            <h2 class="text-[32px] md:text-[48px] font-light text-paper-white leading-[1.2] tracking-tight-hd text-center mb-16">
+                Прозрачные <span class="text-live-wire font-normal">тарифы</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                <!-- Стартовый -->
+                <div class="bg-obsidian rounded-[12px] p-10 shadow-subtle flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <div class="text-smoke text-sm font-medium tracking-wide uppercase mb-2">Пакет // Старт</div>
+                        <div class="text-4xl text-paper-white font-light tracking-tight-ds">5 000 ₽ <span class="text-lg text-smoke">/ мес</span></div>
+                        
+                        <ul class="mt-8 space-y-4 text-silver text-sm">
+                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> До 5 000 запросов</li>
+                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Rate limit: 10 req/min</li>
+                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Все тарифы Яндекса</li>
+                        </ul>
+                    </div>
+                    <a href="#form" class="btn-secondary justify-center w-full mt-10">Запросить</a>
+                </div>
+
+                <!-- Бизнес (Акцентный) -->
+                <div class="bg-slate bg-opacity-20 rounded-[12px] p-10 shadow-[inset_0_0_0_1px_rgba(182,171,255,0.3)] flex flex-col justify-between relative overflow-hidden">
+                    <!-- Violet glow bg -->
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-signal-violet opacity-5 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
+                    
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="text-signal-violet text-sm font-medium tracking-wide uppercase">Пакет // Бизнес</div>
+                            <div class="text-void-black text-[10px] font-bold uppercase bg-signal-violet px-2 py-0.5 rounded-full">Popular</div>
+                        </div>
+                        <div class="text-4xl text-paper-white font-light tracking-tight-ds">12 000 ₽ <span class="text-lg text-signal-violet opacity-70">/ мес</span></div>
+                        
+                        <ul class="mt-8 space-y-4 text-paper-white text-sm">
+                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> До 15 000 запросов</li>
+                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Повышенный лимит: 30 req/min</li>
+                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Выделенный прокси-пул</li>
+                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> SLA и поддержка 24/7</li>
+                        </ul>
+                    </div>
+                    <a href="#form" class="btn-primary justify-center w-full mt-10">Запросить</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- FORM: INSTRUMENT PANEL -->
+        <section id="form" class="py-24">
+            <div class="max-w-[600px] mx-auto bg-obsidian rounded-2xl shadow-subtle p-8 md:p-12 relative overflow-hidden">
+                <!-- Акцентная полоса сверху -->
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-live-wire to-signal-violet"></div>
+                
+                <h2 class="text-3xl font-light text-paper-white tracking-tight-hd mb-2">Начать интеграцию</h2>
+                <p class="text-smoke text-sm mb-10">Оставьте контакты для генерации ключа. Выдадим песочницу на 100 бесплатных запросов.</p>
+
+                <form id="leadForm" class="space-y-6">
+                    <div>
+                        <label class="block text-silver text-xs font-medium mb-2">Email</label>
+                        <input type="email" name="email" required placeholder="dev@company.com" 
+                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-silver text-xs font-medium mb-2">Telegram</label>
+                        <input type="text" name="tg_contact" placeholder="@username" 
+                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-silver text-xs font-medium mb-2">Проект</label>
+                        <input type="text" name="company" placeholder="E-commerce / Доставка" 
+                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn-primary w-full justify-center py-3.5 mt-2">
+                        Сгенерировать ключ
+                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                    
+                    <div id="formStatus" class="hidden text-center p-4 mt-4 bg-carbon shadow-subtle rounded-lg border-l-2 border-live-wire">
+                        <span class="text-live-wire text-sm font-medium">Ключ и документация отправлены.</span>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-ash border-opacity-30 py-8 text-sm font-medium text-smoke">
+        <div class="max-w-[1200px] mx-auto px-6 flex flex-col md:flex-row justify-between items-center">
+            <div>© 2024–2026 Taxi Watcher Platform</div>
+            <div class="mt-4 md:mt-0 flex space-x-6">
+                <a href="/documents/public-offer.html" class="hover:text-paper-white transition">Договор оферты</a>
+                <a href="https://t.me/TaxiPriceWatcher_bot" target="_blank" class="hover:text-paper-white transition">B2C Телеграм бот</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Скрипт отправки формы -->
+    <script>
+        document.getElementById('leadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const status = document.getElementById('formStatus');
+            const formData = new FormData(e.target);
+
+            btn.disabled = true;
+            btn.innerHTML = 'Обработка... <svg class="animate-spin ml-2 w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+
+            try {
+                const response = await fetch('/api/leads', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    status.classList.remove('hidden');
+                    e.target.reset();
+                    btn.innerHTML = 'Заявка принята';
+                    btn.classList.replace('bg-live-wire', 'bg-ash');
+                    btn.classList.replace('text-void-black', 'text-silver');
+                } else {
+                    alert('Ошибка сервера.');
+                    btn.innerHTML = 'Повторить попытку';
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Ошибка сети.');
+                btn.innerHTML = 'Повторить попытку';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

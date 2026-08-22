@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#454B46">
+    <title>{{ docs_meta.title }} · Taxi Watcher</title>
+    <link rel="icon" href="/static/img/logo-circle.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           MATTE TACTILE SLATE · Docs
+           ============================================================ */
+        :root {
+            --bg: #454b46;
+            --bg-deep: #454b46;
+            --card-a: #9aa59b;
+            --card-b: #98a399;
+            --card-dark: #38403A;
+            --ink: #FFFFFF;
+            --ink-60: rgba(255, 255, 255, .62);
+            --ink-40: rgba(255, 255, 255, .38);
+            --doc-ink: #1c221e;
+            --doc-muted: #525d53;
+            --accent: #FFD33D;
+            --accent-dark: #1A221A;
+            --r-card: 32px;
+            --sh-card: 0 10px 30px -4px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+            --sh-dark: 0 8px 30px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, 'SF Pro Display', system-ui, sans-serif;
+            background: linear-gradient(145deg, #4a504b 0%, var(--bg) 50%, var(--bg-deep) 100%);
+            background-attachment: fixed;
+            color: var(--ink);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        .app { max-width: 1120px; margin: 0 auto; padding: 20px 22px 80px; }
+
+        /* ---------- TOPBAR ---------- */
+        .topbar {
+            position: sticky; top: 16px; z-index: 40;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(152, 163, 153, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 999px;
+            padding: 10px 14px 10px 20px;
+            box-shadow: var(--sh-card);
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { height: 26px; width: auto; display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); }
+        .brand-tag {
+            font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--ink-60); padding: 5px 12px; border-radius: 999px;
+            background: rgba(0, 0, 0, .12);
+        }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .pill-dark {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
+            background: #38403A; border: none; cursor: pointer; text-decoration: none;
+            padding: 9px 16px; border-radius: 999px;
+            box-shadow: var(--sh-dark);
+            transition: all .15s ease;
+        }
+        .pill-dark:hover { background: #2c332e; transform: translateY(-1px); }
+        .pill-yellow {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-family: inherit; font-size: 12.5px; font-weight: 800; color: var(--accent-dark);
+            background: var(--accent); border: none; cursor: pointer; text-decoration: none;
+            padding: 9px 16px; border-radius: 999px;
+            box-shadow: 0 6px 16px rgba(216, 255, 53, .25), inset 0 1px 0 rgba(255, 255, 255, .6);
+            transition: all .15s ease;
+        }
+        .pill-yellow:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+        /* ---------- LAYOUT ---------- */
+        .layout { display: grid; gap: 22px; margin-top: 26px; grid-template-columns: 1fr; }
+        @media (min-width: 1024px) {
+            .layout { grid-template-columns: 1fr 240px; align-items: start; }
+        }
+
+        /* ---------- DOC CARD (light matte) ---------- */
+        .doc-card {
+            background: linear-gradient(152deg, #a2aca3 0%, #9aa59b 100%);
+            border-radius: var(--r-card);
+            padding: 38px 34px;
+            box-shadow: var(--sh-card);
+            color: var(--doc-ink);
+        }
+        .doc-head { padding-bottom: 22px; margin-bottom: 26px; border-bottom: 1px solid rgba(0, 0, 0, .12); }
+        .doc-head .crumb { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--doc-muted); }
+        .doc-head h1 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; margin-top: 8px; color: var(--doc-ink); }
+        .doc-head .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .doc-head .meta span {
+            font-size: 11px; font-weight: 700; color: var(--doc-ink);
+            background: rgba(0, 0, 0, .08); padding: 5px 12px; border-radius: 999px;
+        }
+        .doc-head .meta span b { color: var(--accent-dark); }
+
+        /* markdown body */
+        .md-body { font-size: 14.5px; line-height: 1.68; color: var(--doc-ink); }
+        .md-body h2, .md-body h3, .md-body h4 { color: var(--doc-ink); letter-spacing: -.01em; }
+        .md-body h2 {
+            font-size: 20px; font-weight: 800; margin: 34px 0 14px; padding-left: 14px;
+            border-left: 4px solid var(--accent); border-radius: 2px;
+        }
+        .md-body h3 { font-size: 16px; font-weight: 700; margin: 26px 0 10px; }
+        .md-body h4 { font-size: 14.5px; font-weight: 700; margin: 20px 0 8px; }
+        .md-body p { margin: 10px 0; }
+        .md-body ul, .md-body ol { margin: 10px 0 10px 22px; }
+        .md-body li { margin: 5px 0; }
+        .md-body a { color: var(--doc-ink); font-weight: 700; text-decoration: underline; text-decoration-color: rgba(0,0,0,.3); text-underline-offset: 3px; }
+        .md-body a:hover { text-decoration-color: var(--accent-dark); }
+        .md-body strong { font-weight: 800; }
+        .md-body hr { border: none; border-top: 1px solid rgba(0, 0, 0, .14); margin: 26px 0; }
+
+        .md-body code {
+            font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+            font-size: .86em; font-weight: 500;
+            background: #38403A; color: #FFD33D;
+            padding: 2px 7px; border-radius: 8px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+            white-space: nowrap;
+        }
+        .md-body pre {
+            background: #2a302c; color: #d0d7d1;
+            border-radius: 18px; padding: 18px 20px; margin: 14px 0;
+            overflow-x: auto;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, .35);
+        }
+        .md-body pre code { background: transparent; color: #d0d7d1; padding: 0; box-shadow: none; white-space: pre; font-size: 12.5px; line-height: 1.6; }
+
+        .md-body table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 14px 0; font-size: 13px; }
+        .md-body th {
+            text-align: left; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+            color: var(--doc-ink); background: rgba(0, 0, 0, .1);
+            padding: 10px 14px;
+        }
+        .md-body th:first-child { border-radius: 12px 0 0 0; }
+        .md-body th:last-child { border-radius: 0 12px 0 0; }
+        .md-body td { padding: 10px 14px; border-bottom: 1px solid rgba(0, 0, 0, .08); vertical-align: top; }
+        .md-body tr:last-child td:first-child { border-radius: 0 0 0 12px; }
+        .md-body tr:last-child td:last-child { border-radius: 0 0 12px 0; }
+        .md-body tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .18); }
+        .md-body tbody tr:hover { background: rgba(255, 255, 255, .3); }
+
+        .md-body blockquote {
+            margin: 16px 0; padding: 14px 18px;
+            background: rgba(0, 0, 0, .06);
+            border-left: 4px solid var(--accent); border-radius: 0 14px 14px 0;
+            color: var(--doc-muted); font-size: 13.5px;
+        }
+        .md-body blockquote p { margin: 4px 0; }
+        .md-body blockquote code { background: rgba(0,0,0,.18); color: var(--accent-dark); }
+
+        /* ---------- TOC ---------- */
+        .toc-card {
+            background: linear-gradient(152deg, #3f4841, #38403a);
+            border-radius: 26px; padding: 20px;
+            box-shadow: var(--sh-dark);
+            position: sticky; top: 96px;
+        }
+        .toc-title { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-60); margin-bottom: 12px; }
+        .toc-list { list-style: none; max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+        .toc-list a {
+            display: block; text-decoration: none; color: var(--ink-60);
+            font-size: 12.5px; font-weight: 600; padding: 7px 10px; border-radius: 10px;
+            transition: all .12s ease;
+        }
+        .toc-list a:hover { color: var(--ink); background: rgba(255, 255, 255, .1); }
+        .toc-list .toc-h3 { padding-left: 22px; font-size: 11.5px; color: var(--ink-40); }
+        .toc-list .toc-h3:hover { color: var(--ink-60); }
+        .toc-empty { font-size: 12.5px; color: var(--ink-40); }
+
+        /* mobile TOC */
+        details.toc-mobile {
+            background: #38403A; border-radius: 22px; padding: 16px 20px; margin-top: 22px;
+            box-shadow: var(--sh-dark);
+        }
+        details.toc-mobile summary {
+            font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+            color: var(--ink-60); cursor: pointer; list-style: none;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        details.toc-mobile summary::after { content: "▾"; color: var(--accent); }
+        details.toc-mobile[open] summary::after { content: "▴"; }
+        details.toc-mobile .toc-list { margin-top: 12px; }
+        @media (max-width: 1023px) {
+            .toc-card { display: none; }
+            details.toc-mobile { display: block; }
+        }
+        @media (min-width: 1024px) { details.toc-mobile { display: none; } }
+
+        /* scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(60, 66, 57, .25); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .25); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .4); }
+
+        /* футер */
+        .foot { text-align: center; margin-top: 34px; font-size: 12px; color: var(--ink-40); font-weight: 500; }
+        .foot a { color: var(--ink-60); }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="brand">
+            <img src="/static/img/full-logo.png" alt="Taxi Watcher">
+            <span class="brand-tag">API Docs</span>
+        </div>
+        <div class="topbar-right">
+            <a class="pill-dark" href="/api/docs/API.md" download="API.md">⬇ Скачать</a>
+            <a class="pill-dark" href="/">← Назад</a>
+        </div>
+    </header>
+
+    <!-- MOBILE TOC -->
+    <details class="toc-mobile">
+        <summary>Содержание</summary>
+        <div class="toc-list" id="toc-mobile-list"></div>
+    </details>
+
+    <!-- CONTENT -->
+    <div class="layout">
+
+        <article class="doc-card">
+            <div class="doc-head">
+                <span class="crumb">Taxi Watcher · REST API</span>
+                <h1>{{ docs_meta.title }}</h1>
+                <div class="meta">
+                    {% if docs_meta.version %}<span>версия <b>{{ docs_meta.version }}</b></span>{% endif %}
+                    <span>FastAPI</span>
+                    <span>Redis · SQLite</span>
+                    <span><b>{{ docs_meta.lines }}</b> строк</span>
+                </div>
+            </div>
+            <div class="md-body" id="md-body">
+                {{ docs_html | safe }}
+            </div>
+        </article>
+
+        <aside class="toc-card" id="toc-desktop">
+            <div class="toc-title">Содержание</div>
+            <div class="toc-list" id="toc-list"></div>
+        </aside>
+
+    </div>
+
+    <p class="foot">
+        Taxi Watcher · <a href="/api/docs/API.md">исходный API.md</a> · вопросы: <a href="https://t.me/TaxiPriceWatcher_bot">Telegram</a>
+    </p>
+
+</div>
+
+<script>
+    // --- TOC из заголовков md-body ---
+    function buildToc(listEl) {
+        const heads = document.querySelectorAll('#md-body h2, #md-body h3');
+        heads.forEach(h => {
+            if (!h.id) return;
+            const a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent;
+            a.className = h.tagName === 'H2' ? 'toc-h2' : 'toc-h3';
+            listEl.appendChild(a);
+        });
+        if (!heads.length) {
+            const p = document.createElement('p');
+            p.className = 'toc-empty';
+            p.textContent = 'Разделов нет';
+            listEl.appendChild(p);
+        }
+    }
+    buildToc(document.getElementById('toc-list'));
+    buildToc(document.getElementById('toc-mobile-list'));
+
+</script>
+</body>
+</html>

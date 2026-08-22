@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth bg-black text-silver">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B Login | Taxi Watcher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: {
+                'void-black': '#000000', 'obsidian': '#0e0f11', 'carbon': '#141617',
+                'graphite': '#1d2023', 'ash': '#303438', 'fog': '#61626b',
+                'smoke': '#8d8d96', 'silver': '#cfcfd3', 'paper-white': '#ffffff',
+                'signal-violet': '#b6abff', 'live-wire': '#eef35f', 'circuit-teal': '#00cbaa',
+            },
+            fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] }
+        }}}
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .input-field {
+            background: #141617; color: #fff; border-radius: 8px; padding: 12px 16px;
+            font-size: 14px; box-shadow: inset 0 0 0 1px #303438, inset 0 2px 4px rgba(0,0,0,.5);
+            transition: all .2s; width: 100%;
+        }
+        .input-field:focus { outline: none; box-shadow: inset 0 0 0 1px #b6abff; }
+        .btn-primary {
+            background: #eef35f; color: #000; border-radius: 50px; padding: 14px 24px;
+            font-weight: 600; font-size: 14px; box-shadow: inset 0 2.5px 0 -2px rgba(255,255,255,.6);
+            transition: all .2s; width: 100%;
+        }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex items-center justify-center px-4">
+
+    <div class="w-full max-w-md">
+        <div class="bg-obsidian rounded-2xl p-8 md:p-12 relative overflow-hidden shadow-2xl border border-ash border-opacity-30">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-circuit-teal to-signal-violet"></div>
+
+            <div class="flex items-center space-x-3 mb-8">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00cbaa" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2L12 22 M2 12L22 12 M4.9 4.9L19.1 19.1 M4.9 19.1L19.1 4.9"></path>
+                </svg>
+                <div>
+                    <h1 class="text-xl font-semibold text-paper-white tracking-tight">B2B Dashboard</h1>
+                    <p class="text-xs text-smoke font-mono-ui">Taxi Watcher Platform</p>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="mb-6 p-3 bg-red-500 bg-opacity-10 border-l-2 border-red-500 rounded-lg">
+                <p class="text-red-400 text-sm">{{ error }}</p>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/b2b/login" class="space-y-5">
+                <div>
+                    <label class="block text-silver text-xs font-medium mb-2">Email</label>
+                    <input type="email" name="email" required autofocus
+                           class="input-field" placeholder="you@company.com">
+                </div>
+                <div>
+                    <label class="block text-silver text-xs font-medium mb-2">Пароль</label>
+                    <input type="password" name="password" required
+                           class="input-field" placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn-primary">
+                    Войти в личный кабинет
+                </button>
+            </form>
+
+            <div class="mt-6 pt-6 border-t border-ash border-opacity-30">
+                <p class="text-xs text-smoke text-center">
+                    Нет доступа? Запросите ключ на B2B-лендинге.
+                </p>
+                <a href="/b2b" class="block text-center text-xs text-silver hover:text-paper-white mt-3 transition">
+                    ← B2B лендинг
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8B9489">
+    <title>Вход · Taxi Watcher Admin</title>
+    <link rel="icon" href="/static/img/logo-circle.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #8B9489;
+            --bg-deep: #848D82;
+            --card-a: #9EA69C;
+            --card-b: #8B9489;
+            --card-deep: #889188;
+            --ink: #FFFFFF;
+            --ink-60: rgba(255, 255, 255, .6);
+            --accent: #A8FF00;
+            --sh-out: 0 30px 60px -18px rgba(58, 64, 55, .6), 0 12px 26px -12px rgba(58, 64, 55, .45);
+            --sh-in: inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -2px 4px rgba(0, 0, 0, .10);
+            --sh-concave: inset 0 3px 7px rgba(0, 0, 0, .22), inset 0 -1.5px 2px rgba(255, 255, 255, .14);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, 'SF Pro Rounded', system-ui, sans-serif;
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+            background: radial-gradient(1100px 800px at 20% -10%, #98A194 0%, var(--bg) 46%, var(--bg-deep) 100%);
+            background-attachment: fixed;
+            color: var(--ink); -webkit-font-smoothing: antialiased;
+        }
+
+        .login-card {
+            width: 100%; max-width: 420px; padding: 40px 36px;
+            border-radius: 34px; position: relative;
+            background: linear-gradient(160deg, var(--card-a) 0%, var(--card-b) 60%, var(--card-deep) 100%);
+            box-shadow: var(--sh-out), var(--sh-in);
+            animation: pop .2s ease;
+        }
+        .login-card::before {
+            content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 36%);
+        }
+
+        .brand { display: flex; align-items: center; justify-content: center; gap: 14px; position: relative; margin-bottom: 10px; }
+        .brand img { height: 34px; width: auto; display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .22)); }
+        .badge-tag {
+            display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+            color: var(--ink-60); padding: 6px 13px; border-radius: 999px; position: relative;
+            background: rgba(0, 0, 0, .10);
+            box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, .18), inset 0 -1px 1px rgba(255, 255, 255, .12);
+        }
+        .login-title { position: relative; text-align: center; font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin-top: 14px; }
+        .login-sub { position: relative; text-align: center; font-size: 13px; font-weight: 500; color: var(--ink-60); margin-top: 5px; margin-bottom: 26px; }
+
+        label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-60); margin-bottom: 8px; }
+        .input {
+            width: 100%; font-family: inherit; font-size: 15px; font-weight: 500; color: var(--ink);
+            background: #7D867B;
+            border: none; border-radius: 18px; padding: 14px 17px; margin-bottom: 18px;
+            box-shadow: var(--sh-concave);
+            transition: box-shadow .15s ease;
+        }
+        .input::placeholder { color: rgba(255, 255, 255, .4); }
+        .input:focus { outline: none; box-shadow: var(--sh-concave), 0 0 0 2.5px rgba(168, 255, 0, .65); }
+
+        .btn {
+            width: 100%; border: none; cursor: pointer; font-family: inherit;
+            font-size: 14.5px; font-weight: 800; letter-spacing: .01em;
+            color: #2E3D00; padding: 15px; border-radius: 18px;
+            background: linear-gradient(180deg, #C9FF46 0%, #A8FF00 100%);
+            box-shadow: 0 14px 26px -10px rgba(110, 150, 0, .6), inset 0 1.5px 0 rgba(255, 255, 255, .75), inset 0 -2px 3px rgba(90, 130, 0, .3);
+            transition: all .13s ease;
+        }
+        .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+        .btn:active { transform: translateY(1px); box-shadow: inset 0 3px 7px rgba(90, 130, 0, .4); }
+
+        .error {
+            position: relative; margin-bottom: 18px; padding: 12px 15px; border-radius: 16px;
+            font-size: 13px; font-weight: 600; color: #FFC4BC;
+            background: rgba(255, 90, 80, .16);
+            box-shadow: inset 0 0 0 1px rgba(255, 90, 80, .4), inset 0 2px 5px rgba(0, 0, 0, .15);
+        }
+        .footer { position: relative; margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .14); text-align: center; }
+        .footer p { font-size: 12px; color: var(--ink-60); font-weight: 500; }
+        .footer a { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none; }
+        .footer a:hover { color: var(--accent); }
+
+        @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="brand">
+            <img src="/static/img/full-logo.png" alt="Taxi Watcher">
+        </div>
+        <div class="badge-tag" style="display:block;text-align:center;width:max-content;margin:0 auto">Admin Control</div>
+        <h1 class="login-title">Вход в панель управления</h1>
+        <p class="login-sub">B2B · ключи · метрики · лиды</p>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/admin/login">
+            <label for="username">Логин</label>
+            <input type="text" id="username" name="username" required autofocus class="input" placeholder="admin">
+
+            <label for="password">Пароль</label>
+            <input type="password" id="password" name="password" required class="input" placeholder="••••••••">
+
+            <button type="submit" class="btn">Войти в панель</button>
+        </form>
+
+        <div class="footer">
+            <p>Доступ только для администраторов системы.</p>
+            <a href="/">← На главную</a>
+        </div>
+    </div>
+
+</body>
+</html>

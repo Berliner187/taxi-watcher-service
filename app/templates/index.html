@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Taxi Watcher — Как экономить на Яндекс.Такси до 50%</title>
+    <meta name="description" content="Бесплатный Telegram-бот, который отслеживает цены на Яндекс.Такси и уведомляет, когда цена упадет. Перестаньте переплачивать в час пик — экономьте на каждой поездке.">
+    <meta name="keywords" content="снижение цены такси, динамическое ценообразование такси, такси дешевле москва, мониторинг цен такси, бот для экономии на такси, такси ночью дешево, уведомления о снижении цен такси">
+    <link rel="canonical" href="https://taxi-watcher.ru/" />
+
+    <meta property="og:title" content="Taxi Watcher: Поймайте момент, когда такси станет дешевле">
+    <meta property="og:description" content="Цена на поездку может упасть в 2 раза за 15 минут. Наш бесплатный бот в Telegram сообщит, когда можно заказать такси выгоднее.">
+    <meta property="og:image" content="https://taxi-watcher.ru/img/promo.webp">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://taxi-watcher.ru">
+
+    <link rel="shortcut icon" href="static/img/logo-circle.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .highlight { color: #FFC700; }
+        .cta-button {
+            display: inline-block;
+            background-color: #FFC700;
+            color: black;
+            padding: 0.75rem 2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 9999px;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 14px 0 rgba(255, 199, 23, 0.39);
+        }
+        .cta-button:hover {
+            transform: scale(1.05);
+            background-color: #ffd233;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;700&display=swap');
+    
+        #airport-board {
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        /* Анимация перелистывания */
+        .flipper {
+            display: inline-block;
+            position: relative;
+            perspective: 200px;
+        }
+        .flipper .char, .flipper .new-char {
+            display: block;
+            backface-visibility: hidden;
+            transition: transform 0.6s;
+        }
+        .flipper .char {
+            transform: rotateX(0deg);
+        }
+        .flipper .new-char {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotateX(-180deg);
+        }
+        .flipper.flipped .char {
+            transform: rotateX(180deg);
+        }
+        .flipper.flipped .new-char {
+            transform: rotateX(0deg);
+        }
+
+        /* Стили для мобильной версии карточек */
+        .board-card {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            border: 1px solid #e5e7eb;
+        }
+    </style>
+    
+    <!-- Yandex.Metrika -->
+    <script type="text/javascript">(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(96950600,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});</script>
+    <noscript><div><img src="https://mc.yandex.ru/watch/96950600" style="position:absolute; left:-9999px;" alt=""/></div></noscript>
+</head>
+<body class="bg-gray-50 text-gray-800">
+    
+    <header class="max-w-6xl mx-auto p-4 sm:px-8 sm:py-6">
+        <div class="flex justify-between items-center">
+            <a href="https://taxi-watcher.ru">
+                <img src="/static/img/full-logo.png" alt="Taxi Watcher - логотип" class="w-40 sm:w-48 h-auto">
+            </a>
+            <a href="https://t.me/TaxiPriceWatcher_bot?start=104036" class="cta-button text-sm">
+                Запустить бота
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto p-4 sm:px-8 space-y-24 sm:space-y-32">
+        <section id="hero" class="text-center pt-16 pb-12">
+            <h1 class="text-4xl md:text-6xl font-black leading-tight tracking-tighter text-gray-900">
+                Поймайте момент, когда <br class="hidden sm:block"> 
+                такси станет <span class="highlight">дешевле</span>.
+            </h1>
+            <p class="mt-6 text-lg max-w-2xl mx-auto text-gray-600">
+                Цена на такси меняется каждую минуту. Taxi Watcher — это бесплатный Telegram-бот, который ловит момент, когда цена падает, и сообщает вам. Экономьте до 50% на поездках, просто подождав 10-15 минут.
+            </p>
+            <a href="https://t.me/TaxiPriceWatcher_bot?start=104036" class="mt-8 cta-button">
+                <i class="fab fa-telegram-plane mr-2"></i> Попробовать бесплатно в Telegram
+            </a>
+        </section>
+
+        <!-- КАК ЭТО РАБОТАЕТ -->
+        <section id="how-it-works" class="py-16">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl sm:text-4xl font-bold text-gray-900">Как это работает? <br><span class="highlight">Проще, чем вызвать такси.</span></h2>
+                <p class="mt-4 text-gray-600">Никаких сложных настроек. Весь процесс занимает 30 секунд и три простых шага.</p>
+            </div>
+
+            <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="w-full max-w-md mx-auto lg:max-w-none">
+                    <img src="/static/img/taxi-watcher-mockup-5-04-24.webp" alt="Интерфейс бота Taxi Watcher в Telegram" class="rounded-2xl w-full h-auto">
+                </div>
+                <div class="space-y-8">
+                    <div class="flex items-start space-x-4">
+                        <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 bg-yellow-400 text-black font-bold text-xl rounded-full">1</div>
+                        <div>
+                            <h3 class="font-bold text-lg">Укажите маршрут</h3>
+                            <p class="text-gray-600 mt-1">Отправьте боту адрес или геолокацию точки "Откуда" и точки "Куда". Он все поймет.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start space-x-4">
+                        <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 bg-yellow-400 text-black font-bold text-xl rounded-full">2</div>
+                        <div>
+                            <h3 class="font-bold text-lg">Задайте целевую цену</h3>
+                            <p class="text-gray-600 mt-1">Бот покажет текущую стоимость. Просто напишите в ответ сумму, за которую вы готовы ехать, например, <span class="font-semibold text-gray-800">500</span>.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start space-x-4">
+                        <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 bg-yellow-400 text-black font-bold text-xl rounded-full">3</div>
+                        <div>
+                            <h3 class="font-bold text-lg">Получите уведомление и экономьте</h3>
+                            <p class="text-gray-600 mt-1">Как только цена на ваш маршрут опустится ниже заданного лимита, бот пришлет сообщение с кнопкой "Вызвать такси".</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="real-savings" class="py-16">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl sm:text-4xl font-bold text-gray-900">Табло ценовых <span class="highlight">аномалий</span></h2>
+                <p class="mt-4 text-gray-600">
+                    Мы не отслеживаем ваши поездки — мы отслеживаем рынок. Это примеры реальных ценовых скачков, которые происходят каждый день в час пик. Такие «окна возможностей» и ловит наш бот.
+                </p>
+            </div>
+
+            <div id="airport-board" class="mt-12 max-w-5xl mx-auto font-mono uppercase">
+                <div class="hidden md:grid grid-cols-12 gap-4 px-4 py-2 text-sm text-gray-500 font-bold border-b-2 border-gray-300">
+                    <div class="col-span-5">Маршрут</div>
+                    <div class="col-span-2 text-center">Время</div>
+                    <div class="col-span-2 text-center text-red-500">Цена в пике</div>
+                    <div class="col-span-2 text-center text-green-600">Цена после</div>
+                    <div class="col-span-1 text-right">Экономия</div>
+                </div>
+                
+                <div id="board-rows-container" class="mt-4 space-y-3"></div>
+            </div>
+        </section>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <section id="price-simulator" class="py-16">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl sm:text-4xl font-bold text-gray-900">Почувствуйте себя трейдером. <br class="sm:hidden"> Только вместо акций — <span class="highlight">цены на такси</span>.</h2>
+                <p class="mt-4 text-gray-600">
+                    Мы создали симулятор, который показывает, как "штормит" цену на обычную поездку в час пик. Нажмите "Отследить", чтобы увидеть, как бот ловит момент.
+                </p>
+            </div>
+
+            <div class="mt-12 max-w-4xl mx-auto bg-white p-6 sm:p-8 rounded-3xl shadow-2xl border">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-xl">
+                    <div>
+                        <p class="text-sm text-gray-500">Текущая цена:</p>
+                        <p id="current-price" class="text-3xl font-extrabold text-gray-800 transition-colors duration-300">--- ₽</p>
+                    </div>
+                    <button id="track-price-btn" class="cta-button w-full sm:w-auto">
+                        <i class="fas fa-crosshairs mr-2"></i> Отследить до 600 ₽
+                    </button>
+                </div>
+                
+                <div class="mt-6 h-64">
+                    <canvas id="priceChart"></canvas>
+                </div>
+
+                <div id="success-message" class="hidden text-center mt-6 p-6 bg-green-100 rounded-2xl">
+                    <h3 class="text-2xl font-bold text-green-800">БИНГО! Цена упала до <span id="final-price"></span>!</h3>
+                    <p class="mt-2 text-green-700">Наш бот уже отправил бы вам уведомление. Вы только что сэкономили <span id="saved-amount" class="font-bold"></span>.</p>
+                    <a href="https://t.me/TaxiPriceWatcher_bot?start=104036" class="mt-4 cta-button">
+                        Запустить реального бота
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ИСТОРИЯ СОЗДАНИЯ -->
+        <section id="origin-story" class="text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold text-gray-900">Сделано для людей, а не для прибыли.</h2>
+            <p class="mt-4 max-w-3xl mx-auto text-gray-600">
+                Taxi Watcher родился из простой идеи: "А что, если можно не переплачивать?". Проект придумал <span class="font-semibold">Коля</span>, а реализовал <span class="font-semibold">Ростик</span>. Мы не корпорация, а просто два парня, которые хотели сделать полезный и честный инструмент. Поэтому бот всегда будет бесплатным.
+            </p>
+        </section>
+
+        <!-- РЕКЛАМНЫЙ БЛОК -->
+        <section id="my-projects" class="py-16 bg-gray-900 text-white rounded-3xl">
+             <div class="text-center max-w-3xl mx-auto">
+                 <h2 class="text-3xl sm:text-4xl font-bold">Другие мои проекты</h2>
+                 <p class="mt-4 text-gray-400">Пока Taxi Watcher экономит ваши деньги, эти сервисы сэкономят Ваше время.</p>
+            </div>
+            <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 px-8">
+                <a href="https://golosok.space" target="_blank" class="block bg-gray-800 p-8 rounded-2xl transition hover:scale-105 hover:bg-gray-700">
+                    <h3 class="text-2xl font-bold highlight">Голосок</h3>
+                    <p class="mt-2 text-gray-300">AI-сервис, который превращает речь из аудио и видео в текст. Идеально для расшифровки интервью, лекций и совещаний.</p>
+                    <p class="mt-4 font-semibold text-white">Узнать больше →</p>
+                </a>
+                <a href="https://letychka.ru/dlya-prepodavateley/" target="_blank" class="block bg-gray-800 p-8 rounded-2xl transition hover:scale-105 hover:bg-gray-700">
+                    <h3 class="text-2xl font-bold highlight">Летучка</h3>
+                    <p class="mt-2 text-gray-300">AI-генератор тестов для преподавателей и студентов. Создает качественные тесты из ваших учебных материалов за 30 секунд.</p>
+                    <p class="mt-4 font-semibold text-white">Узнать больше →</p>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <!-- =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= -->
+    <!--              ФИНАЛЬНЫЙ ПРИЗЫВ                        -->
+    <!-- =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= -->
+    <section id="final-cta" class="text-center py-16">
+        <div class="max-w-2xl mx-auto">
+            <h2 class="text-4xl font-extrabold text-gray-900">Следующая поездка может быть <span class="highlight">на 30% дешевле</span>.</h2>
+            <p class="mt-4 text-lg text-gray-600">
+                Вы ничего не теряете. Бот бесплатный. Регистрация не нужна. Просто запустите его в Telegram и попробуйте отследить свою следующую поездку.
+            </p>
+            <a href="https://t.me/TaxiPriceWatcher_bot?start=104036" class="mt-8 cta-button">
+                <i class="fab fa-telegram-plane mr-2"></i> Запустить и сэкономить
+            </a>
+        </div>
+    </section>
+    
+    <section id="faq" class="py-16 bg-white p-8 rounded-3xl shadow-lg">
+        <div class="max-w-3xl mx-auto">
+            <h2 class="text-3xl sm:text-4xl font-bold text-gray-900 text-center mb-12">Остались вопросы? <br>Скорее всего, ответы здесь.</h2>
+            <div class="space-y-6">
+                <div>
+                    <h3 class="font-bold text-lg">В чем подвох? Почему это бесплатно?</h3>
+                    <p class="mt-2 text-gray-600">Никакого подвоха. Это pet-проект, который вырос из личной боли от переплат. Мы ничего не продаем и не показываем рекламу. Проект поддерживается за счет наших других коммерческих продуктов (о них ниже).</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">Это легально? Яндекс не забанит?</h3>
+                    <p class="mt-2 text-gray-600">Абсолютно легально. Бот не вмешивается в работу приложения Яндекс.Такси. Он просто делает то же, что и вы: периодически проверяет цену на публично доступной карте. Только он делает это автоматически и не устает.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">Это работает только в Москве?</h3>
+                    <p class="mt-2 text-gray-600">Бот работает в любом городе, где есть Яндекс.Такси. Алгоритмы динамического ценообразования универсальны, поэтому экономия будет заметна везде, особенно в крупных городах.</p>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">Как вы получаете данные о ценах?</h3>
+                    <p class="mt-2 text-gray-600">Мы используем те же общедоступные методы, которые используют картографические сервисы для отображения цен. Мы не "взламываем" Яндекс, а просто автоматизируем рутинную проверку.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t mt-12 pt-8 pb-8">
+        <div class="max-w-3xl mx-auto px-4 sm:px-8 text-center text-sm text-gray-500">
+            <p>© 2024-2025 Taxi Watcher. Design by <a href="https://dprofile.ru/kozak_developer" target="_blank" class="font-semibold hover:text-gray-800">Kozak</a></p>
+            <div class="mt-4 flex justify-center space-x-6">
+                <a href="https://vc.ru/u/2516126-kozak-developer" target="_blank" class="hover:text-gray-800">Статьи на VC.ru</a>
+                <a href="https://telegra.ph/FAQ-08-27-5" target="_blank" class="hover:text-gray-800">FAQ</a>
+                <a href="/documents/public-offer.html" target="_blank" class="hover:text-gray-800">Оферта</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ====================================================== -->
+    <!--              JS ДЛЯ СИМУЛЯТОРА ЦЕН                   -->
+    <!-- ====================================================== -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const simulatorSection = document.getElementById('price-simulator');
+        if (!simulatorSection) return;
+
+        const ctx = document.getElementById('priceChart').getContext('2d');
+        const currentPriceEl = document.getElementById('current-price');
+        const trackPriceBtn = document.getElementById('track-price-btn');
+        const successMessage = document.getElementById('success-message');
+        const finalPriceEl = document.getElementById('final-price');
+        const savedAmountEl = document.getElementById('saved-amount');
+
+        let simulationInterval;
+        let priceData = [700];
+        let timeLabels = [new Date().toLocaleTimeString('ru-RU', { minute:'2-digit', second:'2-digit' })];
+        const TARGET_PRICE = 600;
+        let initialPeakPrice = 0;
+
+        const priceChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Цена, ₽',
+                    data: priceData,
+                    borderColor: '#FFC700',
+                    backgroundColor: 'rgba(255, 199, 23, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: false, ticks: { callback: value => `${value} ₽` } },
+                    x: { ticks: { display: false } }
+                },
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                animation: { duration: 500 }
+            }
+        });
+
+        const startSimulation = (isTracking = false) => {
+            if (simulationInterval) clearInterval(simulationInterval);
+            
+            simulationInterval = setInterval(() => {
+                const lastPrice = priceData[priceData.length - 1];
+                const change = (Math.random() - 0.48) * 150; 
+                let newPrice = Math.round(lastPrice + change);
+                
+                if (newPrice < 400) newPrice = 400 + Math.random() * 50;
+                if (newPrice > 1400) newPrice = 1400 - Math.random() * 50;
+
+                priceData.push(newPrice);
+                timeLabels.push(new Date().toLocaleTimeString('ru-RU', { minute:'2-digit', second:'2-digit' }));
+                
+                if (priceData.length > 20) {
+                    priceData.shift();
+                    timeLabels.shift();
+                }
+
+                currentPriceEl.textContent = `${newPrice} ₽`;
+                priceChart.update();
+                
+                if (isTracking && newPrice < TARGET_PRICE) {
+                    bingo(newPrice);
+                }
+
+            }, 1500);
+        };
+
+        const bingo = (finalPrice) => {
+            clearInterval(simulationInterval);
+            trackPriceBtn.disabled = true;
+            
+            priceChart.data.datasets[0].borderColor = '#22c55e';
+            priceChart.data.datasets[0].backgroundColor = 'rgba(34, 197, 94, 0.1)';
+            priceChart.update();
+            
+            finalPriceEl.textContent = `${finalPrice} ₽`;
+            savedAmountEl.textContent = `${initialPeakPrice - finalPrice} ₽`;
+            successMessage.classList.remove('hidden');
+        };
+
+        trackPriceBtn.addEventListener('click', () => {
+            trackPriceBtn.disabled = true;
+            trackPriceBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Ищем момент...';
+            initialPeakPrice = Math.max(...priceData);
+            startSimulation(true);
+        });
+
+        startSimulation();
+    });
+    </script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const boardContainer = document.getElementById('board-rows-container');
+        if (!boardContainer) return;
+
+        const flights = [
+            { route: "Таганка → Москва-Сити", time: "08:30 → 08:48", oldPrice: 1650, newPrice: 490 },
+            { route: "Патрики → Шереметьево", time: "18:15 → 18:35", oldPrice: 2800, newPrice: 1100 },
+            { route: 'Бар "Ровесник" → Домой', time: "01:00 → 01:20", oldPrice: 1450, newPrice: 550 },
+            { route: "МГУ → Парк Горького", time: "16:00 → 16:22", oldPrice: 1150, newPrice: 380 },
+            { route: "ВДНХ → Цветной бульвар", time: "20:00 → 20:15", oldPrice: 1300, newPrice: 520 },
+            { route: "Депо → Аэропорт Внуково", time: "19:30 → 19:55", oldPrice: 2400, newPrice: 950 },
+            { route: "Красный Октябрь → Отель", time: "03:00 → 03:15", oldPrice: 1550, newPrice: 680 },
+            { route: "Artplay → Аэропорт Домодедово", time: "17:45 → 18:10", oldPrice: 3100, newPrice: 1450 },
+            { route: "ГУМ → Винзавод", time: "19:00 → 19:18", oldPrice: 980, newPrice: 450 }
+        ];
+
+        let currentFlights = flights.slice(0, 6); 
+
+        const createFlipper = (initialValue) => {
+            let html = '';
+            String(initialValue).split('').forEach(char => {
+                html += `<div class="flipper" data-value="${char}"><span class="char">${char}</span><span class="new-char"></span></div>`;
+            });
+            return html;
+        };
+
+        const updateFlipper = (flipperContainer, newValue) => {
+            const flippers = flipperContainer.querySelectorAll('.flipper');
+            const newValueStr = String(newValue).padStart(flippers.length, ' ');
+
+            flippers.forEach((flipper, i) => {
+                const newChar = newValueStr[i] || ' ';
+                if (flipper.dataset.value !== newChar) {
+                    flipper.querySelector('.new-char').textContent = newChar;
+                    flipper.classList.add('flipped');
+                    flipper.dataset.value = newChar;
+
+                    setTimeout(() => {
+                        flipper.querySelector('.char').textContent = newChar;
+                        flipper.classList.remove('flipped');
+                    }, 600);
+                }
+            });
+        };
+        
+        const createFlightRow = (flight) => {
+            const savings = flight.oldPrice - flight.newPrice;
+            const row = document.createElement('div');
+            
+            row.innerHTML = `
+                <div class="hidden md:grid grid-cols-12 gap-4 items-center p-4 bg-white rounded-lg shadow">
+                    <div class="col-span-5 font-bold truncate">${flight.route}</div>
+                    <div class="col-span-2 text-center text-gray-600">${flight.time}</div>
+                    <div class="col-span-2 text-center text-red-500 font-bold text-lg flipper-container old-price">${createFlipper(flight.oldPrice)}</div>
+                    <div class="col-span-2 text-center text-green-600 font-bold text-lg flipper-container new-price">${createFlipper(flight.newPrice)}</div>
+                    <div class="col-span-1 text-right font-bold text-lg highlight flipper-container savings">${createFlipper(savings)}</div>
+                </div>
+            `;
+            row.innerHTML += `
+                <div class="md:hidden board-card">
+                    <p class="font-bold text-lg">${flight.route}</p>
+                    <p class="text-sm text-gray-500">${flight.time}</p>
+                    <hr class="my-2">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-red-500">Цена в пике</p>
+                            <p class="text-xl font-bold text-red-500">${flight.oldPrice} ₽</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-green-600">Цена после</p>
+                            <p class="text-xl font-bold text-green-600">${flight.newPrice} ₽</p>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-center font-bold">Экономия: <span class="highlight">${savings} ₽</span></p>
+                </div>
+            `;
+            return row;
+        };
+
+        const initBoard = () => {
+            boardContainer.innerHTML = '';
+            currentFlights.forEach(flight => boardContainer.appendChild(createFlightRow(flight)));
+        };
+        
+        const updateBoard = () => {
+            let newFlight;
+            do {
+                newFlight = flights[Math.floor(Math.random() * flights.length)];
+            } while (currentFlights.includes(newFlight));
+            
+            const flightToReplaceIndex = Math.floor(Math.random() * currentFlights.length);
+            currentFlights[flightToReplaceIndex] = newFlight; 
+            
+            const rowToUpdate = boardContainer.children[flightToReplaceIndex];
+            
+            rowToUpdate.querySelector('.font-bold.truncate').textContent = newFlight.route;
+            rowToUpdate.querySelector('.text-gray-600').textContent = newFlight.time;
+
+            rowToUpdate.querySelector('.old-price').innerHTML = createFlipper(newFlight.oldPrice);
+            rowToUpdate.querySelector('.new-price').innerHTML = createFlipper(newFlight.newPrice);
+            rowToUpdate.querySelector('.savings').innerHTML = createFlipper(newFlight.oldPrice - newFlight.newPrice);
+
+            const mobileCard = rowToUpdate.querySelector('.board-card');
+            mobileCard.querySelector('.font-bold.text-lg').textContent = newFlight.route;
+            mobileCard.querySelector('.text-sm.text-gray-500').textContent = newFlight.time;
+            mobileCard.querySelector('.text-xl.font-bold.text-red-500').textContent = `${newFlight.oldPrice} ₽`;
+            mobileCard.querySelector('.text-xl.font-bold.text-green-600').textContent = `${newFlight.newPrice} ₽`;
+            mobileCard.querySelector('.highlight').textContent = `${newFlight.oldPrice - newFlight.newPrice} ₽`;
+        };
+
+        initBoard();
+        setInterval(updateBoard, 4000); 
+    });
+    </script>
+</body>
+</html>

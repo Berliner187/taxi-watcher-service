@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth bg-[#848f85] text-[#1c221e]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B Dashboard | Taxi Watcher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'sage-bg': '#848f85',
+                        'sage-card': '#9aa59b',
+                        'sage-card-dark': '#3c443e',
+                        'sage-subtle': '#758076',
+                        'sage-text': '#1c221e',
+                        'sage-muted': '#525d53',
+                        'neon-lime': '#FFD33D',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card-matte {
+            background-color: #98a399;
+            border-radius: 32px;
+            box-shadow: 0 4px 20px -2px rgba(0,0,0,0.06), inset 0 1px 1px rgba(255,255,255,0.25);
+        }
+        .card-dark {
+            background-color: #38403a;
+            border-radius: 32px;
+            color: #f2f5f2;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12), inset 0 1px 1px rgba(255,255,255,0.1);
+        }
+        .action-pill-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.08);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .action-pill-btn:hover {
+            background: rgba(0,0,0,0.15);
+            transform: scale(1.05);
+        }
+        .badge-active {
+            background: #FFD33D;
+            color: #1a221a;
+            font-weight: 700;
+        }
+        .progress-bar-capsule {
+            height: 12px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 999px;
+            padding: 2px;
+        }
+        .progress-fill-capsule {
+            height: 100%;
+            background: #ffffff;
+            border-radius: 999px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        /* Модалки */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(30,36,32,0.6); backdrop-filter: blur(8px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal { background: #9aa59b; border-radius: 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.3); max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; }
+
+        .avatar-frame {
+            width: 40px; height: 40px; border-radius: 50%; padding: 2px;
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .15);
+            padding: 6px;
+        }
+        .avatar-frame img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+    </style>
+</head>
+<body class="antialiased min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-[1100px] mx-auto space-y-6">
+
+        <!-- HEADER -->
+        <header class="flex justify-between items-center px-2 py-4">
+            <div class="flex items-center space-x-3">
+            <div class="avatar-frame"><img src="/static/img/logo-circle.png" alt="avatar"></div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-sage-text">Taxi Watcher</h1>
+                    <span class="text-xs text-sage-muted font-medium">B2B API Control</span>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <div class="hidden sm:flex items-center bg-[#909c91] px-4 py-2 rounded-full text-xs font-semibold text-sage-text">
+                    {{ email or 'demo@taxi-watcher.ru' }}
+                </div>
+                <form method="POST" action="/b2b/logout" class="inline">
+                    <button class="w-10 h-10 rounded-full bg-[#909c91] text-sage-text flex items-center justify-center hover:bg-[#7e8a7f] transition">
+                        ✕
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- TOP METRICS (Как в референсе на мобилке) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Card 1: Нагрузка сегодня -->
+            <div class="card-matte p-7 flex flex-col justify-between h-[240px]">
+                <div class="flex justify-between items-start">
+                    <span class="text-sm font-medium text-sage-muted">Нагрузка сегодня</span>
+                    <button class="action-pill-btn text-sage-text">↗</button>
+                </div>
+                <div>
+                    <div class="text-5xl font-normal tracking-tight text-sage-text">
+                        16<sup class="text-xs font-bold text-sage-muted ml-1">+700%</sup>
+                    </div>
+                    <div class="mt-4">
+                        <div class="flex justify-between text-[11px] text-sage-muted font-medium mb-1.5">
+                            <span>Запросов</span>
+                            <span>Лимит 1000</span>
+                        </div>
+                        <div class="progress-bar-capsule">
+                            <div class="progress-fill-capsule w-[25%] bg-[#ffffff]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2: Запросы за 30 дней с капсульным чартом -->
+            <div class="card-matte p-7 flex flex-col justify-between h-[240px]">
+                <div class="flex justify-between items-start">
+                    <span class="text-sm font-medium text-sage-muted">Запросы · 30 дней</span>
+                    <button class="action-pill-btn text-sage-text">↗</button>
+                </div>
+                <div>
+                    <div class="text-5xl font-normal tracking-tight text-sage-text">
+                        76<sup class="text-xs font-bold text-sage-muted ml-1">+322%</sup>
+                    </div>
+                    
+                    <!-- Капсульная гистограмма (как на рефе) -->
+                    <div class="mt-4 flex items-end justify-between h-10 gap-1.5 px-1">
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-3"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-5"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-2"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-7"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-4"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-6"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-3"></div>
+                        <div class="w-2 bg-[#FFD33D] rounded-full h-9 shadow-sm"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-4"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-5"></div>
+                        <div class="w-2 bg-[#7e8b80] rounded-full h-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Скорость и успешность (Темный акцентный блок) -->
+            <div class="card-dark p-7 flex flex-col justify-between h-[240px]">
+                <div class="flex justify-between items-start">
+                    <span class="text-sm font-medium text-[#9aa59b]">Качество шлюза</span>
+                    <button class="action-pill-btn bg-[#48534b] text-white">↗</button>
+                </div>
+                <div>
+                    <div class="text-5xl font-normal tracking-tight text-white">
+                        392<span class="text-lg font-light text-neon-lime ml-1">ms</span>
+                    </div>
+                    <div class="mt-4 flex justify-between items-center text-xs text-[#9aa59b] pt-2 border-t border-[#48534b]">
+                        <span>Успешность: <b class="text-white">92.5%</b></span>
+                        <span class="text-neon-lime">● Стабильно</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- API-КЛЮЧИ -->
+        <section class="space-y-4 pt-4">
+            <div class="flex justify-between items-center px-2">
+                <h2 class="text-lg font-bold text-sage-text">Активные ключи доступа</h2>
+                <span class="text-xs font-semibold bg-[#909c91] px-3 py-1 rounded-full text-sage-text">1 ключ</span>
+            </div>
+
+            {% for k in keys %}
+            <div class="card-matte p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-xl font-bold text-sage-text">{{ k.client_name }}</h3>
+                            <span class="px-3 py-0.5 rounded-full text-[11px] badge-active">Active</span>
+                        </div>
+                        <p class="text-xs text-sage-muted mt-1">Создан {{ k.created_at }}</p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="revealKey({{ k.id }})" class="bg-[#38403a] text-white text-xs font-semibold px-4 py-2.5 rounded-full hover:bg-[#2c332e] transition">
+                            🔑 Показать токен
+                        </button>
+                        <button onclick="viewStats({{ k.id }})" class="bg-[#848f85] text-sage-text text-xs font-bold px-4 py-2.5 rounded-full hover:bg-[#778278] transition">
+                            📊 Графики
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-[#8c978d] p-4 rounded-2xl flex items-center justify-between">
+                    <code class="font-mono text-xs text-sage-text font-bold tracking-wide">{{ k.key_preview }}</code>
+                    <span class="text-xs text-sage-muted font-medium">10 req / min</span>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-[#8c978d] flex justify-between items-center text-xs text-sage-muted font-medium">
+                    <span>Использовано: <b class="text-sage-text">{{ k.used_this_month }} / {{ k.limit_monthly }}</b></span>
+                    <span>Остаток: {{ k.remaining }} req</span>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- QUICK START CODE BLOCK -->
+        <section class="card-dark p-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-bold text-white mb-2">cURL Запрос к продакшну</h3>
+                    <p class="text-xs text-[#9aa59b] mb-4">Скопируйте эндпоинт для интеграции в ваш бэкенд:</p>
+                </div>
+                <button onclick="copyCurl()" class="bg-[#48534b] text-white text-xs font-semibold px-4 py-2 rounded-full hover:bg-[#545f56] transition shrink-0">📋 Скопировать</button>
+            </div>
+            
+            <div class="bg-[#2a302c] p-4 rounded-2xl font-mono text-xs text-[#d0d7d1] overflow-x-auto">
+                <span class="text-neon-lime">curl</span> -X POST http://127.0.0.1:8000/api/v1/estimate \<br>
+                &nbsp;&nbsp;-H <span class="text-white">"X-API-Key: YOUR_TOKEN"</span> \<br>
+                &nbsp;&nbsp;-H "Content-Type: application/json" \<br>
+                &nbsp;&nbsp;-d '{"from_address":"Москва, Вавилова 24","to_address":"Москва, Крымская 19","tariff":"econom"}'
+            </div>
+        </section>
+
+        <!-- ДОКУМЕНТАЦИЯ API -->
+        <section class="card-matte p-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2.5 mb-2 flex-wrap">
+                        <h3 class="text-lg font-bold text-sage-text">Документация API</h3>
+                        <span class="bg-[#FFD33D] text-[#1a221a] text-[10px] font-bold px-2.5 py-0.5 rounded-full tracking-wide">REST · v1</span>
+                    </div>
+                    <p class="text-sm text-sage-muted font-medium leading-relaxed max-w-xl">
+                        Полный справочник: эндпоинты, аутентификация через заголовок
+                        <code class="bg-[#38403a] text-white px-1.5 py-0.5 rounded-md text-xs">X-API-Key</code>,
+                        лимиты (RPM и месячная квота), коды ответов и примеры запросов —
+                        всё, чтобы подключить расчёт стоимости поездки к вашему бэкенду.
+                    </p>
+                    <div class="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-sage-text">
+                        <span class="bg-[#8c978d] px-3 py-1.5 rounded-full">1 · Получить API-ключ у администратора</span>
+                        <span class="bg-[#8c978d] px-3 py-1.5 rounded-full">2 · Передавать в заголовке X-API-Key</span>
+                        <span class="bg-[#8c978d] px-3 py-1.5 rounded-full">3 · Вызывать POST /api/v1/estimate</span>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3 md:items-end shrink-0">
+                    <a href="/api/docs" class="bg-[#FFD33D] text-[#1a221a] font-bold px-7 py-3.5 rounded-full text-sm hover:scale-105 transition inline-flex items-center gap-2 shadow-lg">
+                        Открыть документацию ↗
+                    </a>
+                    <a href="/api/docs/API.md" class="text-xs font-semibold text-sage-muted hover:text-sage-text transition text-center">⬇ Скачать API.md (markdown)</a>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- MODAL: Reveal Key -->
+    <div id="modal-reveal" class="modal-overlay hidden">
+        <div class="modal p-8 text-center">
+            <h3 class="text-xl font-bold text-sage-text mb-4">Ваш API-ключ</h3>
+            <div id="reveal-content"></div>
+            <button onclick="closeModal('modal-reveal')" class="mt-6 w-full bg-[#38403a] text-white text-xs font-bold py-3 rounded-full">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- MODAL: Stats -->
+    <div id="modal-stats" class="modal-overlay hidden">
+        <div class="modal p-8" style="max-width: 640px;">
+            <h3 class="text-xl font-bold text-sage-text mb-6">Статистика шлюза</h3>
+            <div id="stats-content">
+                <p class="text-sage-muted text-center py-8">Загрузка...</p>
+            </div>
+            <button onclick="closeModal('modal-stats')" class="mt-6 w-full bg-[#38403a] text-white text-xs font-bold py-3 rounded-full">Закрыть</button>
+        </div>
+    </div>
+
+    <script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function copyCurl() {
+        const cmd = [
+            'curl -X POST http://127.0.0.1:8000/api/v1/estimate \\',
+            '  -H "X-API-Key: YOUR_TOKEN" \\',
+            '  -H "Content-Type: application/json" \\',
+            '  -d \'{"from_address":"Москва, Вавилова 24","to_address":"Москва, Крымская 19","tariff":"econom"}\''
+        ].join('\n');
+        navigator.clipboard.writeText(cmd).then(() => {
+            const btn = event.currentTarget;
+            const old = btn.textContent;
+            btn.textContent = '✓ Скопировано';
+            setTimeout(() => btn.textContent = old, 1600);
+        });
+    }
+
+    async function revealKey(id) {
+        const res = await fetch(`/b2b/api/keys/${id}/reveal`);
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('reveal-content').innerHTML = `
+                <div class="bg-[#8c978d] p-4 rounded-2xl font-mono text-sm text-sage-text font-bold break-all mb-4">${data.key}</div>
+                <button onclick="copyToClipboard('${data.key}')" class="bg-neon-lime text-[#1c221e] font-bold px-6 py-2.5 rounded-full text-xs hover:scale-105 transition">Скопировать</button>
+            `;
+            openModal('modal-reveal');
+        } else { alert('Ошибка доступа'); }
+    }
+
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => alert('Скопировано!'));
+    }
+
+    async function viewStats(id) {
+        openModal('modal-stats');
+        const res = await fetch(`/b2b/api/keys/${id}/stats`);
+        const data = await res.json();
+        const c = document.getElementById('stats-content');
+        if (data.error) { c.innerHTML = `<p class="text-red-600 text-center">${data.error}</p>`; return; }
+        
+        c.innerHTML = `
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-[#8c978d] p-4 rounded-2xl">
+                    <p class="text-xs text-sage-muted">Всего запросов</p>
+                    <p class="text-2xl font-bold text-sage-text mt-1">${data.total_requests}</p>
+                </div>
+                <div class="bg-[#8c978d] p-4 rounded-2xl">
+                    <p class="text-xs text-sage-muted">Сегодня</p>
+                    <p class="text-2xl font-bold text-sage-text mt-1">${data.today_requests}</p>
+                </div>
+            </div>
+            <div class="bg-[#38403a] text-white p-5 rounded-2xl mt-4">
+                <p class="text-xs text-[#9aa59b] mb-2">Последние логи вызовов:</p>
+                <div class="space-y-2 max-h-40 overflow-y-auto font-mono text-xs">
+                    ${data.recent_logs.slice(0, 10).map(l => `
+                        <div class="flex justify-between text-[11px] border-b border-[#48534b] pb-1">
+                            <span class="text-[#9aa59b]">${l.created_at.slice(11,19)}</span>
+                            <span class="${l.status_code < 400 ? 'text-neon-lime' : 'text-red-400'}">${l.status_code}</span>
+                            <span>${l.response_time_ms}ms</span>
+                        </div>
+                    `).join('')}
+                    ${data.recent_logs.length === 0 ? '<p class="text-[#9aa59b]">Нет записей</p>' : ''}
+                </div>
+            </div>
+        `;
+    }
+    </script>
+</body>
+</html>

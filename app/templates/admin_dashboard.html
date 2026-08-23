@@ -1097,7 +1097,7 @@
             set('m-avg-sub', 'сегодня: ' + s.avg_response_today_ms + ' ms');
             set('m-succ', s.success_rate + '%');
             set('m-succ-sub', 'ошибок: ' + nfmt(s.error_count) + ' (' + s.error_rate + '%)');
-            set('m-keys', s.active_keys + '<span style="font-size:.55em;color:var(--ink-60);font-weight:700">/' + s.total_keys + '</span>');
+            set('m-keys', s.active_keys + ' ' + s.total_keys);
             set('m-keys-sub', 'истекает: ' + s.keys_expiring_7d + (s.keys_expired ? ' · просрочено: ' + s.keys_expired : ''));
             set('m-users', s.total_b2b_users);
             set('m-users-sub', 'лидов: ' + nfmt(s.total_leads));

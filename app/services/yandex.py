@@ -28,7 +28,7 @@ TARIFF_NAMES = {
 
 
 class YandexTaxiService:
-    CACHE_TTL_SECONDS = 180  # Кэш 3 минуты на одинаковые запросы
+    CACHE_TTL_SECONDS = 180
 
     @staticmethod
     def _generate_cache_key(from_addr: str, to_addr: str, tariff: str) -> str:
@@ -39,20 +39,18 @@ class YandexTaxiService:
     async def get_price_estimate(cls, from_address: str, to_address: str, tariff: str = "econom") -> dict:
         cache_key = cls._generate_cache_key(from_address, to_address, tariff)
 
-        # 1. Проверяем кэш в Redis
         cached_result = await redis_client.get(cache_key)
         if cached_result:
             return json.loads(cached_result)
 
-        # 2. Выполняем боевой запрос (или детерминированный фолбэк)
-        if not settings.YANDEX_API_KEY:
-            # Нет боевого ключа — детерминированный расчёт от хэша адресов,
-            # чтобы сервис был рабочим «из коробки» (для локальной разработки / демо)
-            result_data = cls._deterministic_estimate(from_address, to_address, tariff)
-        else:
-            result_data = await cls._execute_yandex_pipeline(from_address, to_address, tariff)
+        if not settings.YANDEX_API_KEY or not settings.CLID:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Yandex API credentials are not configured on server."
+            )
 
-        # 3. Сохраняем в кэш
+        result_data = await cls._execute_yandex_pipeline(from_address, to_address, tariff)
+
         await redis_client.setex(cache_key, cls.CACHE_TTL_SECONDS, json.dumps(result_data))
         return result_data
 

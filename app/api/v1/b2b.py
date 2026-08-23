@@ -12,6 +12,7 @@ from app.services.limiter import RateLimiter
 from app.services.stats import get_client_stats
 from app.api.dependencies import get_current_b2b_user
 from app.templating import templates
+from datetime import datetime, timedelta
 
 router = APIRouter(prefix="/b2b", tags=["B2B Dashboard"])
 
@@ -72,12 +73,21 @@ async def b2b_dashboard(
     keys_res = await db.execute(
         select(ApiKey).where(ApiKey.b2b_user_id == user.id).order_by(ApiKey.created_at.desc())
     )
+    keys_list = keys_res.scalars().all()
+    key_ids = [k.id for k in keys_list]
+
     keys = []
-    for k in keys_res.scalars().all():
+    total_used_month = 0
+    total_limit_month = 0
+
+    for k in keys_list:
         redis_usage = await RateLimiter.get_usage(k.key, k.limit_monthly)
         total = await db.scalar(
             select(func.count(RequestLog.id)).where(RequestLog.api_key_id == k.id)
         )
+        total_used_month += redis_usage["used"]
+        total_limit_month += k.limit_monthly
+
         keys.append({
             "id": k.id,
             "key_preview": k.key[:12] + "••••" + k.key[-4:],
@@ -93,6 +103,83 @@ async def b2b_dashboard(
             "expires_at": k.expires_at.strftime("%Y-%m-%d") if k.expires_at else None,
         })
 
+    # Считаем метрики только по ключам ЭТОГО юзера
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = today_start.replace(day=1)
+
+    today_reqs = 0
+    month_reqs = 0
+    avg_ms = 0
+    success_rate = 100.0
+    daily_30d = []
+
+    if key_ids:
+        # Запросы сегодня
+        today_reqs = await db.scalar(
+            select(func.count(RequestLog.id)).where(
+                RequestLog.api_key_id.in_(key_ids),
+                RequestLog.created_at >= today_start
+            )
+        ) or 0
+
+        # Запросы за месяц
+        month_reqs = await db.scalar(
+            select(func.count(RequestLog.id)).where(
+                RequestLog.api_key_id.in_(key_ids),
+                RequestLog.created_at >= month_start
+            )
+        ) or 0
+
+        # Средний отклик (ms)
+        avg_ms_val = await db.scalar(
+            select(func.avg(RequestLog.response_time_ms)).where(
+                RequestLog.api_key_id.in_(key_ids)
+            )
+        )
+        avg_ms = round(avg_ms_val or 0)
+
+        # Успешность (%)
+        total_logs = await db.scalar(
+            select(func.count(RequestLog.id)).where(RequestLog.api_key_id.in_(key_ids))
+        ) or 0
+        
+        if total_logs > 0:
+            ok_logs = await db.scalar(
+                select(func.count(RequestLog.id)).where(
+                    RequestLog.api_key_id.in_(key_ids),
+                    RequestLog.status_code < 400
+                )
+            ) or 0
+            success_rate = round((ok_logs / total_logs) * 100, 1)
+
+        # График за последние 14 дней
+        for i in range(13, -1, -1):
+            day_dt = today_start - timedelta(days=i)
+            next_day_dt = day_dt + timedelta(days=1)
+            cnt = await db.scalar(
+                select(func.count(RequestLog.id)).where(
+                    RequestLog.api_key_id.in_(key_ids),
+                    RequestLog.created_at >= day_dt,
+                    RequestLog.created_at < next_day_dt
+                )
+            ) or 0
+            daily_30d.append({"day": day_dt.strftime("%d.%m"), "count": cnt})
+
+    max_day_cnt = max([d["count"] for d in daily_30d], default=1) or 1
+    quota_pct = round((total_used_month / total_limit_month * 100), 1) if total_limit_month else 0
+
+    user_stats = {
+        "today_requests": today_reqs,
+        "month_requests": month_reqs,
+        "total_limit": total_limit_month,
+        "total_used": total_used_month,
+        "quota_percent": min(quota_pct, 100),
+        "avg_ms": avg_ms,
+        "success_rate": success_rate,
+        "daily_30d": daily_30d,
+        "max_day_cnt": max_day_cnt
+    }
+
     return templates.TemplateResponse(
         request=request,
         name="b2b_dashboard.html",
@@ -100,6 +187,7 @@ async def b2b_dashboard(
             "user": user,
             "keys": keys,
             "email": user.email,
+            "stats": user_stats,
         },
     )
 

@@ -113,6 +113,7 @@
         </header>
 
         <!-- TOP METRICS (Как в референсе на мобилке) -->
+        <!-- TOP METRICS (РЕАЛЬНЫЕ ДАННЫЕ ЮЗЕРА) -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
             <!-- Card 1: Нагрузка сегодня -->
@@ -123,49 +124,44 @@
                 </div>
                 <div>
                     <div class="text-5xl font-normal tracking-tight text-sage-text">
-                        16<sup class="text-xs font-bold text-sage-muted ml-1">+700%</sup>
+                        {{ stats.today_requests }}
                     </div>
                     <div class="mt-4">
                         <div class="flex justify-between text-[11px] text-sage-muted font-medium mb-1.5">
-                            <span>Запросов</span>
-                            <span>Лимит 1000</span>
+                            <span>Использовано: {{ stats.total_used }}</span>
+                            <span>Лимит {{ stats.total_limit }}</span>
                         </div>
                         <div class="progress-bar-capsule">
-                            <div class="progress-fill-capsule w-[25%] bg-[#ffffff]"></div>
+                            <div class="progress-fill-capsule" style="width: {{ stats.quota_percent }}%; background: #ffffff;"></div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Card 2: Запросы за 30 дней с капсульным чартом -->
+            <!-- Card 2: Запросы за месяц с живым капсульным чартом -->
             <div class="card-matte p-7 flex flex-col justify-between h-[240px]">
                 <div class="flex justify-between items-start">
-                    <span class="text-sm font-medium text-sage-muted">Запросы · 30 дней</span>
+                    <span class="text-sm font-medium text-sage-muted">Запросы за месяц</span>
                     <button class="action-pill-btn text-sage-text">↗</button>
                 </div>
                 <div>
                     <div class="text-5xl font-normal tracking-tight text-sage-text">
-                        76<sup class="text-xs font-bold text-sage-muted ml-1">+322%</sup>
+                        {{ stats.month_requests }}
                     </div>
                     
-                    <!-- Капсульная гистограмма (как на рефе) -->
+                    <!-- Живая капсульная гистограмма -->
                     <div class="mt-4 flex items-end justify-between h-10 gap-1.5 px-1">
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-3"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-5"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-2"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-7"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-4"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-6"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-3"></div>
-                        <div class="w-2 bg-[#FFD33D] rounded-full h-9 shadow-sm"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-4"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-5"></div>
-                        <div class="w-2 bg-[#7e8b80] rounded-full h-2"></div>
+                        {% for d in stats.daily_30d %}
+                        {% set bar_h = ((d.count / stats.max_day_cnt) * 36)|round|int if stats.max_day_cnt and d.count > 0 else 4 %}
+                        <div class="w-2 rounded-full transition-all {% if d.count == stats.max_day_cnt and d.count > 0 %}bg-[#FFD33D]{% else %}bg-[#7e8b80]{% endif %}" 
+                             style="height: {{ bar_h }}px;" 
+                             title="{{ d.day }}: {{ d.count }} запр."></div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
 
-            <!-- Card 3: Скорость и успешность (Темный акцентный блок) -->
+            <!-- Card 3: Качество шлюза и Latency -->
             <div class="card-dark p-7 flex flex-col justify-between h-[240px]">
                 <div class="flex justify-between items-start">
                     <span class="text-sm font-medium text-[#9aa59b]">Качество шлюза</span>
@@ -173,10 +169,10 @@
                 </div>
                 <div>
                     <div class="text-5xl font-normal tracking-tight text-white">
-                        392<span class="text-lg font-light text-neon-lime ml-1">ms</span>
+                        {{ stats.avg_ms }}<span class="text-lg font-light text-neon-lime ml-1">ms</span>
                     </div>
                     <div class="mt-4 flex justify-between items-center text-xs text-[#9aa59b] pt-2 border-t border-[#48534b]">
-                        <span>Успешность: <b class="text-white">92.5%</b></span>
+                        <span>Успешность: <b class="text-white">{{ stats.success_rate }}%</b></span>
                         <span class="text-neon-lime">● Стабильно</span>
                     </div>
                 </div>
@@ -232,14 +228,14 @@
                     <h3 class="text-base font-bold text-white mb-2">cURL Запрос к продакшну</h3>
                     <p class="text-xs text-[#9aa59b] mb-4">Скопируйте эндпоинт для интеграции в ваш бэкенд:</p>
                 </div>
-                <button onclick="copyCurl()" class="bg-[#48534b] text-white text-xs font-semibold px-4 py-2 rounded-full hover:bg-[#545f56] transition shrink-0">📋 Скопировать</button>
+                <button onclick="copyCurl(event)" class="bg-[#48534b] text-white text-xs font-semibold px-4 py-2 rounded-full hover:bg-[#545f56] transition shrink-0">📋 Скопировать</button>
             </div>
             
             <div class="bg-[#2a302c] p-4 rounded-2xl font-mono text-xs text-[#d0d7d1] overflow-x-auto">
-                <span class="text-neon-lime">curl</span> -X POST http://127.0.0.1:8000/api/v1/estimate \<br>
+                <span class="text-neon-lime">curl</span> -X POST https://taxi-watcher.ru/api/v1/estimate \<br>
                 &nbsp;&nbsp;-H <span class="text-white">"X-API-Key: YOUR_TOKEN"</span> \<br>
                 &nbsp;&nbsp;-H "Content-Type: application/json" \<br>
-                &nbsp;&nbsp;-d '{"from_address":"Москва, Вавилова 24","to_address":"Москва, Крымская 19","tariff":"econom"}'
+                &nbsp;&nbsp;-d '{"from_address":"Москва, улица Леси Украинки, 4к1","to_address":"Москва, Люсиновская улица, 7/8с1","tariff":"econom"}'
             </div>
         </section>
 
@@ -298,15 +294,16 @@
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-    function copyCurl() {
+    function copyCurl(e) {
+        const btn = e.currentTarget;
         const cmd = [
-            'curl -X POST http://127.0.0.1:8000/api/v1/estimate \\',
+            'curl -X POST http://taxi-watcher.ru/api/v1/estimate \\',
             '  -H "X-API-Key: YOUR_TOKEN" \\',
             '  -H "Content-Type: application/json" \\',
-            '  -d \'{"from_address":"Москва, Вавилова 24","to_address":"Москва, Крымская 19","tariff":"econom"}\''
+            '  -d \'{"from_address":"Москва, улица Леси Украинки, 4к1","to_address":"Москва, Люсиновская улица, 7/8с1","tariff":"econom"}\''
         ].join('\n');
+        
         navigator.clipboard.writeText(cmd).then(() => {
-            const btn = event.currentTarget;
             const old = btn.textContent;
             btn.textContent = '✓ Скопировано';
             setTimeout(() => btn.textContent = old, 1600);

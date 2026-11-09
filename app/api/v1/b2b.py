@@ -1,20 +1,48 @@
-"""Личный кабинет B2B-клиента: HTML-страницы + JSON API.
-Маршруты под префиксом /b2b (лендинг /b2b остаётся в main.py)."""
-from fastapi import APIRouter, Request, Depends, HTTPException, Form
+"""Личный кабинет B2B-клиента: HTML-страница + JSON API. Маршруты под префиксом /b2b
+(лендинг /b2b остаётся в main.py).
+
+Клиент видит только своё: ключи, остаток и расход запросов, статистику, ленту, даты пополнений.
+Цен и внутренних заметок администратора он не получает. Доступом (вкл/выкл) управляет только админ.
+"""
+from fastapi import APIRouter, Request, Depends, HTTPException, Form, Query
 from fastapi.responses import RedirectResponse, HTMLResponse
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
-from app.db.models import ApiKey, B2BUser, RequestLog
-from app.services.auth import hash_password, verify_password, generate_api_key_token, is_b2b_user
-from app.services.limiter import RateLimiter
-from app.services.stats import get_client_stats
+from app.db.models import ApiKey, B2BUser, QuotaGrant
+from app.services.auth import verify_password, generate_api_key_token, is_b2b_user
+from app.services import stats as st
 from app.api.dependencies import get_current_b2b_user
 from app.templating import templates
-from datetime import datetime, timedelta
 
 router = APIRouter(prefix="/b2b", tags=["B2B Dashboard"])
+
+# Поля, которые клиенту видеть не нужно
+_ADMIN_ONLY = {"contact_tg", "b2b_user_id", "b2b_user_email", "b2b_company", "grants_count"}
+
+
+def _public(row: dict) -> dict:
+    return {k: v for k, v in row.items() if k not in _ADMIN_ONLY}
+
+
+def _period(start: str | None, end: str | None, tz: int) -> st.Period:
+    try:
+        return st.parse_period(start, end, tz)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+async def _own_key_ids(db: AsyncSession, user: B2BUser) -> list[int]:
+    res = await db.execute(select(ApiKey.id).where(ApiKey.b2b_user_id == user.id))
+    return list(res.scalars().all())
+
+
+async def _own_key(db: AsyncSession, user: B2BUser, key_id: int) -> ApiKey:
+    key_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id))
+    if not key_obj or key_obj.b2b_user_id != user.id:
+        raise HTTPException(status_code=404, detail="Key not found")
+    return key_obj
 
 
 # ---------------------------------------------------------------------------
@@ -65,130 +93,11 @@ async def b2b_logout(request: Request):
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
-async def b2b_dashboard(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    user: B2BUser = Depends(get_current_b2b_user),
-):
-    keys_res = await db.execute(
-        select(ApiKey).where(ApiKey.b2b_user_id == user.id).order_by(ApiKey.created_at.desc())
-    )
-    keys_list = keys_res.scalars().all()
-    key_ids = [k.id for k in keys_list]
-
-    keys = []
-    total_used_month = 0
-    total_limit_month = 0
-
-    for k in keys_list:
-        redis_usage = await RateLimiter.get_usage(k.key, k.limit_monthly)
-        total = await db.scalar(
-            select(func.count(RequestLog.id)).where(RequestLog.api_key_id == k.id)
-        )
-        total_used_month += redis_usage["used"]
-        total_limit_month += k.limit_monthly
-
-        keys.append({
-            "id": k.id,
-            "key_preview": k.key[:12] + "••••" + k.key[-4:],
-            "client_name": k.client_name,
-            "is_active": k.is_active,
-            "limit_monthly": k.limit_monthly,
-            "rate_limit_per_minute": k.rate_limit_per_minute,
-            "used_this_month": redis_usage["used"],
-            "quota_percent": redis_usage["percent"],
-            "remaining": redis_usage["remaining"],
-            "total_requests": total or 0,
-            "created_at": k.created_at.strftime("%Y-%m-%d %H:%M"),
-            "expires_at": k.expires_at.strftime("%Y-%m-%d") if k.expires_at else None,
-        })
-
-    # Считаем метрики только по ключам ЭТОГО юзера
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    month_start = today_start.replace(day=1)
-
-    today_reqs = 0
-    month_reqs = 0
-    avg_ms = 0
-    success_rate = 100.0
-    daily_30d = []
-
-    if key_ids:
-        # Запросы сегодня
-        today_reqs = await db.scalar(
-            select(func.count(RequestLog.id)).where(
-                RequestLog.api_key_id.in_(key_ids),
-                RequestLog.created_at >= today_start
-            )
-        ) or 0
-
-        # Запросы за месяц
-        month_reqs = await db.scalar(
-            select(func.count(RequestLog.id)).where(
-                RequestLog.api_key_id.in_(key_ids),
-                RequestLog.created_at >= month_start
-            )
-        ) or 0
-
-        # Средний отклик (ms)
-        avg_ms_val = await db.scalar(
-            select(func.avg(RequestLog.response_time_ms)).where(
-                RequestLog.api_key_id.in_(key_ids)
-            )
-        )
-        avg_ms = round(avg_ms_val or 0)
-
-        # Успешность (%)
-        total_logs = await db.scalar(
-            select(func.count(RequestLog.id)).where(RequestLog.api_key_id.in_(key_ids))
-        ) or 0
-        
-        if total_logs > 0:
-            ok_logs = await db.scalar(
-                select(func.count(RequestLog.id)).where(
-                    RequestLog.api_key_id.in_(key_ids),
-                    RequestLog.status_code < 400
-                )
-            ) or 0
-            success_rate = round((ok_logs / total_logs) * 100, 1)
-
-        # График за последние 14 дней
-        for i in range(13, -1, -1):
-            day_dt = today_start - timedelta(days=i)
-            next_day_dt = day_dt + timedelta(days=1)
-            cnt = await db.scalar(
-                select(func.count(RequestLog.id)).where(
-                    RequestLog.api_key_id.in_(key_ids),
-                    RequestLog.created_at >= day_dt,
-                    RequestLog.created_at < next_day_dt
-                )
-            ) or 0
-            daily_30d.append({"day": day_dt.strftime("%d.%m"), "count": cnt})
-
-    max_day_cnt = max([d["count"] for d in daily_30d], default=1) or 1
-    quota_pct = round((total_used_month / total_limit_month * 100), 1) if total_limit_month else 0
-
-    user_stats = {
-        "today_requests": today_reqs,
-        "month_requests": month_reqs,
-        "total_limit": total_limit_month,
-        "total_used": total_used_month,
-        "quota_percent": min(quota_pct, 100),
-        "avg_ms": avg_ms,
-        "success_rate": success_rate,
-        "daily_30d": daily_30d,
-        "max_day_cnt": max_day_cnt
-    }
-
+async def b2b_dashboard(request: Request, user: B2BUser = Depends(get_current_b2b_user)):
     return templates.TemplateResponse(
         request=request,
         name="b2b_dashboard.html",
-        context={
-            "user": user,
-            "keys": keys,
-            "email": user.email,
-            "stats": user_stats,
-        },
+        context={"email": user.email, "company": user.company_name or ""},
     )
 
 
@@ -196,34 +105,76 @@ async def b2b_dashboard(
 #  JSON API
 # ---------------------------------------------------------------------------
 
-@router.get("/api/keys")
-async def api_keys(
+@router.get("/api/overview")
+async def api_overview(
+    start: str | None = None,
+    end: str | None = None,
+    tz: int = Query(0),
     db: AsyncSession = Depends(get_db),
     user: B2BUser = Depends(get_current_b2b_user),
 ):
-    res = await db.execute(
-        select(ApiKey).where(ApiKey.b2b_user_id == user.id).order_by(ApiKey.created_at.desc())
-    )
-    result = []
-    for k in res.scalars().all():
-        redis_usage = await RateLimiter.get_usage(k.key, k.limit_monthly)
-        total = await db.scalar(
-            select(func.count(RequestLog.id)).where(RequestLog.api_key_id == k.id)
-        )
-        result.append({
-            "id": k.id,
-            "key_preview": k.key[:12] + "••••" + k.key[-4:],
-            "client_name": k.client_name,
-            "is_active": k.is_active,
-            "limit_monthly": k.limit_monthly,
-            "rate_limit_per_minute": k.rate_limit_per_minute,
-            "used_this_month": redis_usage["used"],
-            "quota_percent": redis_usage["percent"],
-            "remaining": redis_usage["remaining"],
-            "created_at": k.created_at.strftime("%Y-%m-%d %H:%M"),
-            "expires_at": k.expires_at.strftime("%Y-%m-%d") if k.expires_at else None,
-        })
-    return result
+    """Всё для кабинета за выбранный период."""
+    p = _period(start, end, tz)
+    key_ids = await _own_key_ids(db, user)
+    report = await st.get_report(db, p, key_ids)
+    keys = [_public(r) for r in await st.get_clients_overview(db, p, key_ids)]
+
+    granted = sum(k["granted"] for k in keys)
+    used = sum(k["used"] for k in keys)
+    remaining = sum(k["remaining"] for k in keys)
+    avg_daily = sum(k["avg_daily_7d"] for k in keys)
+    forecast_days = round(remaining / avg_daily, 1) if avg_daily > 0 and remaining > 0 else None
+
+    grants = []
+    if key_ids:
+        rows = (await db.execute(
+            select(QuotaGrant, ApiKey.client_name)
+            .join(ApiKey, QuotaGrant.api_key_id == ApiKey.id)
+            .where(QuotaGrant.api_key_id.in_(key_ids), QuotaGrant.amount > 0)
+            .order_by(QuotaGrant.created_at.desc(), QuotaGrant.id.desc())
+            .limit(20)
+        )).all()
+        grants = [
+            {"id": g.id, "amount": g.amount, "key_name": name, "created_at": st.iso(g.created_at)}
+            for g, name in rows
+        ]
+
+    return {
+        "period": p.as_dict(),
+        "user": {"email": user.email, "company": user.company_name},
+        **report,
+        "totals": {
+            "granted": granted,
+            "used": used,
+            "remaining": remaining,
+            "used_percent": round(min(used / granted * 100, 100), 1) if granted else 0.0,
+            "avg_daily_7d": round(avg_daily, 1),
+            "forecast_days": forecast_days,
+        },
+        "keys": keys,
+        "grants": grants,
+    }
+
+
+@router.get("/api/activity")
+async def api_activity(
+    start: str | None = None,
+    end: str | None = None,
+    tz: int = Query(0),
+    key_id: int | None = None,
+    group: str | None = Query(None, pattern="^(ok|err|429|5xx)$"),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    user: B2BUser = Depends(get_current_b2b_user),
+):
+    p = _period(start, end, tz)
+    if key_id is not None:
+        await _own_key(db, user, key_id)
+        ids = [key_id]
+    else:
+        ids = await _own_key_ids(db, user)
+    return await st.get_activity(db, p, ids, group, limit, offset)
 
 
 @router.get("/api/keys/{key_id}/reveal")
@@ -232,22 +183,8 @@ async def api_reveal_key(
     db: AsyncSession = Depends(get_db),
     user: B2BUser = Depends(get_current_b2b_user),
 ):
-    key_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id))
-    if not key_obj or key_obj.b2b_user_id != user.id:
-        raise HTTPException(status_code=404, detail="Key not found")
+    key_obj = await _own_key(db, user, key_id)
     return {"id": key_obj.id, "key": key_obj.key}
-
-
-@router.get("/api/keys/{key_id}/stats")
-async def api_key_stats(
-    key_id: int,
-    db: AsyncSession = Depends(get_db),
-    user: B2BUser = Depends(get_current_b2b_user),
-):
-    key_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id))
-    if not key_obj or key_obj.b2b_user_id != user.id:
-        raise HTTPException(status_code=404, detail="Key not found")
-    return await get_client_stats(db, key_id)
 
 
 @router.post("/api/keys/{key_id}/rotate")
@@ -256,27 +193,9 @@ async def api_rotate_key(
     db: AsyncSession = Depends(get_db),
     user: B2BUser = Depends(get_current_b2b_user),
 ):
-    key_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id))
-    if not key_obj or key_obj.b2b_user_id != user.id:
-        raise HTTPException(status_code=404, detail="Key not found")
+    """Новый токен. Остаток запросов и статистика сохраняются."""
+    key_obj = await _own_key(db, user, key_id)
     new_token = generate_api_key_token()
     key_obj.key = new_token
     await db.commit()
     return {"status": "rotated", "id": key_obj.id, "key": new_token}
-
-
-@router.patch("/api/keys/{key_id}")
-async def api_update_key(
-    key_id: int,
-    payload: dict,
-    db: AsyncSession = Depends(get_db),
-    user: B2BUser = Depends(get_current_b2b_user),
-):
-    """Юзер может активировать/деактивировать свой ключ."""
-    key_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id))
-    if not key_obj or key_obj.b2b_user_id != user.id:
-        raise HTTPException(status_code=404, detail="Key not found")
-    if "is_active" in payload:
-        key_obj.is_active = bool(payload["is_active"])
-    await db.commit()
-    return {"status": "updated", "id": key_obj.id}

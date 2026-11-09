@@ -1,413 +1,613 @@
 <!DOCTYPE html>
-<html lang="ru" class="scroll-smooth bg-void-black text-silver">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAXI WATCHER | B2B API Infrastructure</title>
-    <meta name="description" content="Инфраструктурный API для получения цен Яндекс.Такси в реальном времени. Инженерия для бизнеса.">
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'void-black': '#000000',
-                        'obsidian': '#0e0f11',
-                        'carbon': '#141617',
-                        'graphite': '#1d2023',
-                        'slate': '#21223a',
-                        'ash': '#303438',
-                        'fog': '#61626b',
-                        'smoke': '#8d8d96',
-                        'silver': '#cfcfd3',
-                        'paper-white': '#ffffff',
-                        'signal-violet': '#b6abff',
-                        'live-wire': '#eef35f',
-                        'circuit-teal': '#00cbaa',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace']
-                    },
-                    boxShadow: {
-                        'subtle-inset': 'inset 0 0 0 0.5px rgba(255, 255, 255, 0.1)',
-                        'btn-inset': 'inset 0 2.5px 0 -2px rgba(255, 255, 255, 0.4)',
-                        'input-inset': 'inset 0 0 0 1px #303438, inset 0 2px 4px rgba(0,0,0,0.5)',
-                    },
-                    letterSpacing: {
-                        'tight-hd': '-0.02em',
-                        'tight-ds': '-0.018em',
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .font-mono-ui { font-family: 'JetBrains Mono', monospace; }
-        
-        .btn-primary {
-            background-color: #eef35f;
-            color: #000000;
-            border-radius: 50px;
-            padding: 12px 24px;
-            font-weight: 500;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            box-shadow: inset 0 2.5px 0 -2px rgba(255, 255, 255, 0.6);
-            transition: all 0.2s ease;
-        }
-        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
-        
-        .btn-secondary {
-            background-color: transparent;
-            color: #ffffff;
-            border-radius: 50px;
-            padding: 12px 20px;
-            font-weight: 500;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.15);
-            transition: all 0.2s ease;
-        }
-        .btn-secondary:hover { background-color: rgba(255,255,255,0.05); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API цен Яндекс Такси для таксопарков — Taxi Watcher</title>
+<meta name="description" content="Taxi Watcher — API цен Яндекс Такси в реальном времени для таксопарков России, Беларуси и Казахстана: стоимость поездки, тарифы, повышенный спрос и время подачи одним JSON-запросом. Оплата пакетом запросов по счёту.">
+<meta name="keywords" content="API цен Яндекс Такси, стоимость поездки такси API, мониторинг цен такси, API для таксопарка, сравнение цен такси, повышенный спрос такси, цена такси Россия Беларусь Казахстан">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0A0C0F">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Taxi Watcher">
+<meta property="og:title" content="API цен Яндекс Такси для таксопарков">
+<meta property="og:description" content="Цена поездки, тариф, повышенный спрос и время подачи — одним запросом. Для таксопарков РФ, Беларуси и Казахстана.">
+<meta property="og:image" content="/static/img/full-logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/static/img/logo-circle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap&subset=cyrillic" rel="stylesheet">
 
-        .eyebrow-badge {
-            background-color: #1d2023;
-            color: #ffffff;
-            border-radius: 50px;
-            padding: 6px 14px;
-            font-size: 12px;
-            font-weight: 500;
-            display: inline-flex;
-            align-items: center;
-            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
-            letter-spacing: 0.01em;
-        }
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
 
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0e0f11; }
-        ::-webkit-scrollbar-thumb { background: #303438; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #61626b; }
-    </style>
+    ym(96950600, 'init', {webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/96950600" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","name":"Taxi Watcher","logo":"/static/img/logo-circle.png","sameAs":["https://t.me/TaxiPriceWatcher_bot"]},
+{"@type":"Service","name":"Taxi Watcher API","serviceType":"API цен Яндекс Такси для таксопарков","provider":{"@type":"Organization","name":"Taxi Watcher"},"areaServed":["RU","BY","KZ"],"audience":{"@type":"BusinessAudience","name":"Таксопарки и службы такси"},"description":"API для получения стоимости поездки Яндекс Такси, тарифов, повышенного спроса и времени подачи в реальном времени."},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Как таксопарку получить доступ к API?","acceptedAnswer":{"@type":"Answer","text":"Оставьте заявку на сайте — она сразу попадёт к нам в Telegram. Мы свяжемся, согласуем объём, выставим счёт и выдадим API-ключ и доступ в личный кабинет. Саморегистрации нет."}},
+{"@type":"Question","name":"Как считаются запросы и что будет, когда пакет закончится?","acceptedAnswer":{"@type":"Answer","text":"Каждый запрос к API списывает один запрос из пакета, в том числе ответ из кэша. Пакеты суммируются и не сгорают по времени. Когда остаток равен нулю, API отвечает кодом 429, ухода в минус нет."}},
+{"@type":"Question","name":"Насколько данные свежие?","acceptedAnswer":{"@type":"Answer","text":"Реальное обращение к источнику по одному маршруту происходит примерно раз в 10 минут, между ними вы получаете актуальное кэшированное значение с отметкой времени cached_at."}},
+{"@type":"Question","name":"В каких странах работает сервис?","acceptedAnswer":{"@type":"Answer","text":"Сервис работает там, где доступен Яндекс Такси: Россия, Беларусь, Казахстан и другие страны. Цена возвращается в локальной валюте в поле currency."}},
+{"@type":"Question","name":"Как платить?","acceptedAnswer":{"@type":"Answer","text":"Безналичным расчётом по счёту на основании публичной оферты. Оплаченный пакет запросов зачисляется на ваш ключ."}}
+]}]}
+</script>
+
+<style>
+:root{
+  --bg:#0A0C0F;--bg2:#0F1216;--card:#14181D;--line:#232A33;--line2:#2E3743;
+  --tx:#F3F5F7;--tx2:#A8B1BC;--tx3:#6B7683;
+  --y:#FFD21F;--y2:#FFB800;--ok:#3DD68C;--warn:#FFB224;--bad:#FF6B6B;
+  --disp:'Unbounded','Manrope',system-ui,sans-serif;
+  --sans:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img,svg{display:block;max-width:100%}
+::selection{background:var(--y);color:#000}
+:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.icon{width:1.25em;height:1.25em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* checker motif */
+.checker{height:14px;background:repeating-conic-gradient(var(--y) 0 25%,#0A0C0F 0 50%) 0 0/14px 14px}
+
+/* header */
+.hdr{position:sticky;top:0;z-index:50;background:rgba(10,12,15,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.hdr .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;font-size:15px;letter-spacing:-.01em}
+.brand img{width:34px;height:34px;border-radius:50%}
+.nav{display:flex;gap:26px;margin-left:auto;font-size:14.5px;font-weight:600;color:var(--tx2)}
+.nav a:hover{color:var(--tx)}
+.hdr-cta{display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 24px;border-radius:999px;font-weight:800;font-size:15px;border:0;cursor:pointer;font-family:var(--sans);transition:transform .15s,background .15s,box-shadow .15s}
+.btn-y{background:var(--y);color:#111;box-shadow:0 8px 28px -8px rgba(255,210,31,.55)}
+.btn-y:hover{transform:translateY(-2px);background:#ffdc4d}
+.btn-g{background:transparent;color:var(--tx);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.btn-g:hover{background:rgba(255,255,255,.05)}
+.btn-sm{min-height:40px;padding:0 18px;font-size:14px}
+.btn[disabled]{opacity:.6;cursor:default;transform:none}
+
+/* hero */
+.hero{position:relative;padding:72px 0 56px;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-12%;top:-20%;width:62vw;height:62vw;max-width:880px;max-height:880px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,31,.16),transparent 62%);pointer-events:none}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:end}
+.tag{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:700;color:var(--tx2)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(61,214,140,.18);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(61,214,140,0)}}
+h1{font-family:var(--disp);font-weight:900;line-height:.94;letter-spacing:-.045em;margin:26px 0 28px;text-transform:uppercase}
+h1 span{display:block}
+.h-a{font-size:clamp(48px,8.4vw,128px);color:var(--y)}
+.h-b{font-size:clamp(28px,4.7vw,72px);white-space:nowrap;-webkit-text-stroke:3.4px var(--tx);paint-order:stroke fill;color:var(--of,var(--bg));margin:.04em 0;letter-spacing:-.01em}
+.h-c{font-size:clamp(28px,4.4vw,68px);font-weight:600;letter-spacing:-.035em}
+.h-c i{font-style:normal;background:var(--y);color:#111;padding:0 .18em;border-radius:.14em;margin-left:.1em;display:inline-block;transform:rotate(-2deg)}
+.lead{font-size:clamp(17px,1.5vw,20px);color:var(--tx2);max-width:620px}
+.lead b{color:var(--tx);font-weight:700}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px;font-size:14px;font-weight:600;color:var(--tx2)}
+.trust span{display:inline-flex;align-items:center;gap:8px}
+.trust .icon{color:var(--y)}
+
+/* taxi meter */
+.meter{background:linear-gradient(180deg,#171C22,#101419);border-radius:26px;padding:20px;box-shadow:inset 0 0 0 1px var(--line2),0 40px 80px -30px rgba(0,0,0,.8);transform:rotate(1.5deg)}
+.meter-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px;color:var(--tx3);margin-bottom:14px}
+.sign{background:var(--y);color:#111;font-family:var(--disp);font-weight:900;font-size:12px;padding:4px 12px;border-radius:7px;letter-spacing:.06em}
+.lcd{background:#06090B;border-radius:14px;padding:18px 20px;box-shadow:inset 0 0 0 1px #1c2329,inset 0 8px 24px rgba(0,0,0,.6)}
+.lcd small{display:block;font-family:var(--mono);font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em}
+.lcd .big{font-family:var(--mono);font-weight:700;font-size:clamp(44px,5vw,66px);line-height:1.05;color:var(--y);text-shadow:0 0 22px rgba(255,210,31,.4);letter-spacing:-.04em;white-space:nowrap}
+.lcd .big em{font-style:normal;font-size:.5em;margin-left:6px;opacity:.8}
+.mrow{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--tx2)}
+.mrow b{color:var(--tx);font-weight:500}
+.surge{color:var(--warn)}
+.route{margin-top:16px;display:grid;gap:3px;font-size:13.5px;font-weight:600}
+.route div{display:flex;align-items:center;gap:10px}
+.route i{width:9px;height:9px;border-radius:50%;border:2.5px solid var(--y);flex:none}
+.route div+div i{background:var(--y)}
+.route span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-note{margin-top:12px;font-size:11.5px;color:var(--tx3);font-family:var(--mono)}
+
+/* ticker */
+.ticker{--of:var(--bg2);border-block:1px solid var(--line);background:var(--bg2);overflow:hidden;white-space:nowrap;padding:16px 0}
+.ticker-in{display:inline-flex;gap:0;animation:tick 38s linear infinite}
+.ticker:hover .ticker-in{animation-play-state:paused}
+.ticker span{font-family:var(--disp);font-weight:800;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.03em;text-transform:uppercase;padding:0 26px;color:var(--tx3);display:inline-flex;align-items:center;gap:52px}
+.ticker span::after{content:"";width:16px;height:16px;background:repeating-conic-gradient(var(--y) 0 25%,#0A0C0F 0 50%) 0 0/8px 8px;flex:none;border-radius:2px}
+.ticker span:nth-child(3n+1){color:var(--tx);-webkit-text-stroke:0}
+.ticker span:nth-child(3n+2){color:var(--of,var(--bg));-webkit-text-stroke:3px var(--tx2);paint-order:stroke fill}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+#how,#faq,.order,.bg2{--of:var(--bg2)}
+/* sections */
+section{padding:112px 0;position:relative}
+.kicker{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--y);letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.kicker::before{content:"";width:34px;height:14px;background:repeating-conic-gradient(var(--y) 0 25%,#0A0C0F 0 50%) 0 0/7px 7px}
+h2{font-family:var(--disp);font-weight:800;font-size:clamp(30px,4.6vw,68px);line-height:1;letter-spacing:-.04em;margin:20px 0 22px;text-transform:uppercase;max-width:15em}
+h2 em{font-style:normal;color:var(--y)}
+h2 s{letter-spacing:-.01em;text-decoration:none;color:var(--of,var(--bg));-webkit-text-stroke:3px var(--tx);paint-order:stroke fill}
+.sub{font-size:19px;color:var(--tx2);max-width:640px}
+h3{font-family:var(--disp);font-weight:600;font-size:19px;letter-spacing:-.02em;line-height:1.2}
+
+/* pains / benefits */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px}
+.card{background:var(--card);border-radius:var(--r);padding:28px 26px;box-shadow:inset 0 0 0 1px var(--line);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px rgba(255,210,31,.5)}
+.card .ic{width:52px;height:52px;border-radius:14px;background:rgba(255,210,31,.12);color:var(--y);display:grid;place-items:center;margin-bottom:22px}
+.card .ic .icon{width:26px;height:26px}
+.card p{margin-top:10px;color:var(--tx2);font-size:15.5px}
+.num{font-family:var(--disp);font-weight:900;font-size:13px;color:var(--tx3);margin-bottom:12px;display:block}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:56px;counter-reset:s}
+.step{padding:6px 34px 6px 0;position:relative}
+.step+.step{padding-left:34px;border-left:2px dashed var(--line2)}
+.step::before{counter-increment:s;content:"0" counter(s);font-family:var(--disp);font-weight:900;font-size:clamp(64px,8vw,120px);line-height:1;letter-spacing:-.06em;color:var(--of,var(--bg));-webkit-text-stroke:3px var(--y);paint-order:stroke fill;display:block;margin-bottom:12px}
+.step p{margin-top:10px;color:var(--tx2);font-size:16px}
+
+/* code */
+.api-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+.checks{list-style:none;margin-top:28px;display:grid;gap:14px}
+.checks li{display:flex;gap:12px;font-weight:600;color:var(--tx)}
+.checks .icon{color:var(--ok);margin-top:3px}
+.code{background:#07090C;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line2),0 40px 80px -40px #000;overflow:hidden}
+.code-h{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.tab{background:none;border:0;color:var(--tx3);font:700 13px var(--mono);padding:8px 14px;border-radius:9px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);color:var(--y)}
+.copy{margin-left:auto;background:none;border:0;color:var(--tx2);font:600 13px var(--sans);cursor:pointer;display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:9px}
+.copy:hover{color:var(--tx);background:var(--card)}
+pre{font:400 13.5px/1.7 var(--mono);padding:20px 22px;overflow-x:auto;color:#d6dde6;tab-size:2}
+.k{color:#7DD3FC}.s{color:#FFD21F}.n{color:#3DD68C}.c{color:#6B7683}.b{color:#FF9F6B}
+.pane[hidden]{display:none}
+
+/* countries */
+.geo{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:52px}
+.geo .card{display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.geo .big-cc{font-family:var(--disp);font-weight:900;font-size:clamp(70px,9vw,128px);line-height:.9;letter-spacing:-.06em;color:var(--card);-webkit-text-stroke:3px var(--line2);paint-order:stroke fill;position:absolute;right:14px;top:6px;pointer-events:none}
+.geo .cur{font-family:var(--mono);color:var(--y);font-weight:700;font-size:13px}
+.more{margin-top:18px;color:var(--tx2);font-size:15.5px}
+
+/* packages */
+.pk{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;margin-top:52px}
+.pk-main{background:var(--y);color:#111;border-radius:26px;padding:44px;position:relative;overflow:hidden}
+.pk-main::after{content:"";position:absolute;right:-30px;bottom:-30px;width:230px;height:230px;background:repeating-conic-gradient(rgba(0,0,0,.09) 0 25%,transparent 0 50%) 0 0/46px 46px;transform:rotate(-8deg)}
+.pk-main h3{font-size:clamp(28px,3.4vw,46px);font-weight:900;letter-spacing:-.04em;text-transform:uppercase;line-height:1}
+.pk-main p{margin-top:14px;font-size:18px;font-weight:600;max-width:460px;position:relative;z-index:1}
+.sum{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:30px 0;font-family:var(--disp);font-weight:900;font-size:clamp(24px,3vw,40px);letter-spacing:-.04em;position:relative;z-index:1}
+.sum i{font-style:normal;background:#111;color:var(--y);padding:6px 16px;border-radius:12px}
+.sum b{opacity:.5}
+.pk-side{display:grid;gap:16px}
+.pk-side .card{display:flex;gap:18px;align-items:flex-start;padding:24px}
+.pk-side .ic{margin:0;flex:none}
+.pk-side p{margin-top:4px}
+
+/* faq */
+.faq{margin-top:52px;max-width:900px;display:grid;gap:10px}
+details{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+details[open]{box-shadow:inset 0 0 0 1px rgba(255,210,31,.5)}
+summary{list-style:none;cursor:pointer;padding:22px 26px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary .icon{color:var(--y);transition:transform .25s}
+details[open] summary .icon{transform:rotate(45deg)}
+details p{padding:0 26px 24px;color:var(--tx2);max-width:760px}
+
+/* form: order a ride */
+.order{background:var(--bg2);border-top:1px solid var(--line)}
+.order-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+.ticket{background:#F6F2E4;color:#14181D;border-radius:26px;padding:34px;position:relative;box-shadow:0 50px 90px -40px rgba(0,0,0,.9);transform:rotate(-1.2deg)}
+.ticket::before,.ticket::after{content:"";position:absolute;top:96px;width:26px;height:26px;border-radius:50%;background:var(--bg2)}
+.ticket::before{left:-13px}.ticket::after{right:-13px}
+.t-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:40px;border-bottom:2.5px dashed #c9c3ad}
+.t-head .sign{font-size:13px;padding:5px 14px}
+.t-head b{font-family:var(--disp);font-size:20px;letter-spacing:-.03em;font-weight:900;text-transform:uppercase}
+.rt{display:grid;grid-template-columns:22px 1fr;gap:0 14px;margin:26px 0 6px}
+.rt .pin{display:flex;flex-direction:column;align-items:center;padding-top:30px}
+.rt .pin i{width:14px;height:14px;border-radius:50%;border:3px solid #14181D;flex:none}
+.rt .pin u{flex:1;width:0;border-left:3px dotted #14181D;margin:5px 0;min-height:40px}
+.rt .pin i:last-child{background:#14181D}
+.fld{display:block;margin-bottom:16px}
+.fld span{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#6a6552;margin-bottom:6px}
+.fld input{width:100%;height:52px;border-radius:12px;border:2px solid #d8d2ba;background:#fff;padding:0 16px;font:700 17px var(--sans);color:#14181D;transition:border-color .15s,box-shadow .15s}
+.fld input::placeholder{color:#a8a28b;font-weight:600}
+.fld input:focus{outline:none;border-color:#14181D;box-shadow:0 0 0 4px rgba(255,210,31,.7)}
+.ticket .btn{width:100%;min-height:58px;background:#14181D;color:var(--y);font-size:16px;box-shadow:none;margin-top:6px}
+.ticket .btn:hover{background:#000}
+.ticket .btn .icon{transition:transform .2s}.ticket .btn:hover .icon{transform:translateX(4px)}
+.fine{margin-top:14px;font-size:12.5px;color:#6a6552;text-align:center}
+.fine a{text-decoration:underline}
+.msg{display:none;margin-top:14px;padding:14px 16px;border-radius:12px;font-weight:700;font-size:14.5px}
+.msg.err{display:block;background:#ffe3e0;color:#9b1c10}
+.road{display:none;margin:10px 0 0;position:relative;height:72px}
+.road::before{content:"";position:absolute;left:0;right:0;bottom:12px;border-top:3px dashed #14181D;opacity:.35}
+.car{position:absolute;bottom:14px;left:0;width:92px;transition:left 1.7s cubic-bezier(.5,0,.2,1)}
+.done .road{display:block}
+.done form,.done .t-head+.rt{display:none}
+.ok-box{display:none;text-align:center;padding:22px 0 0}
+.done .ok-box{display:block}
+.ok-box h3{font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:-.03em}
+.ok-box p{margin-top:8px;color:#4a4636;font-weight:600}
+
+/* footer */
+.ftr{padding:48px 0 40px;border-top:1px solid var(--line);font-size:14.5px;color:var(--tx3)}
+.ftr .wrap{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between}
+.ftr nav{display:flex;flex-wrap:wrap;gap:10px 28px;font-weight:600;color:var(--tx2)}
+.ftr nav a:hover{color:var(--y)}
+.mark{font-family:var(--disp);font-weight:900;font-size:clamp(48px,13.5vw,210px);letter-spacing:-.06em;line-height:.85;text-transform:uppercase;color:var(--bg);-webkit-text-stroke:3px var(--line2);paint-order:stroke fill;padding:30px 0 0;white-space:nowrap;overflow:hidden;text-align:center}
+
+/* reveal */
+.js .rv{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s}
+.js .rv.in{opacity:1;transform:none}
+
+@media (max-width:1020px){
+  .nav{display:none}.hdr-cta{margin-left:auto}
+  .hero-grid,.api-grid,.order-grid,.pk{grid-template-columns:1fr}
+  .grid4{grid-template-columns:repeat(2,1fr)}
+  .meter{transform:none;max-width:520px}
+  .ticket{transform:none}
+  section{padding:84px 0}
+}
+@media (max-width:720px){
+  body{font-size:16px}
+  .wrap{padding:0 18px}
+  .hero{padding:44px 0 40px}
+  .grid4,.geo{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr;gap:34px}
+  .step,.step+.step{padding:0;border:0}
+  .pk-main{padding:30px 24px}
+  .hdr .wrap{gap:12px}
+  .hdr-cta .btn-g{display:none}
+  .ticket{padding:24px 20px}
+  summary{padding:18px 20px;font-size:16.5px}
+  details p{padding:0 20px 20px}
+  .hide-m{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .js .rv{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
 </head>
-<body class="antialiased selection:bg-signal-violet selection:text-void-black">
+<body>
+<script>document.documentElement.classList.add('js')</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-6.6 0-3-2-5-3.5-7C15 7.5 14.5 5.5 14 3c-3 2-6 5.5-6 9-1-.5-1.5-1.5-1.7-2.5C4.800 11.500 5 13 5 15.400 5 19.200 8 22 12 22z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-infinity" viewBox="0 0 24 24"><path d="M6 8c-2.500 0-4 1.800-4 4s1.500 4 4 4c4 0 8-8 12-8 2.500 0 4 1.800 4 4s-1.500 4-4 4c-4 0-8-8-12-8z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+</svg>
 
-    <!-- Топ-бар Onboarding Banner -->
-    <div class="bg-signal-violet w-full py-2.5 px-4 text-center">
-        <span class="text-void-black text-sm font-medium tracking-tight">
-            Инфраструктура B2B API запущена. <span class="opacity-70 mx-2">|</span> <a href="#form" class="font-bold hover:underline">Получить тестовый ключ →</a>
-        </span>
+<header class="hdr">
+  <div class="wrap">
+    <a href="#top" class="brand" aria-label="Taxi Watcher"><img src="/static/img/logo-circle.png" alt="" width="34" height="34">TAXI WATCHER</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#why">Зачем</a><a href="#how">Как работает</a><a href="#terminal">API</a><a href="#packages">Пакеты</a><a href="#faq">Вопросы</a>
+    </nav>
+    <div class="hdr-cta">
+      <a href="/b2b/login" class="btn btn-g btn-sm"><svg class="icon"><use href="#i-login"/></svg>Войти</a>
+      <a href="#form" class="btn btn-y btn-sm">Получить доступ</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="tag"><span class="dot"></span>Работает для РФ · Беларуси · Казахстана</div>
+      <h1><span class="h-a">API цен</span><span class="h-b">Яндекс Такси</span><span class="h-c">для <i>таксопарков</i></span></h1>
+      <p class="lead">Узнавайте <b>реальную стоимость поездки, тариф, повышенный спрос и время подачи</b> по любому маршруту — одним запросом из вашей диспетчерской, приложения или CRM. Без парсеров, прокси и капчи.</p>
+      <div class="hero-cta">
+        <a href="#form" class="btn btn-y">Получить доступ <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a href="#terminal" class="btn btn-g">Посмотреть ответ API</a>
+      </div>
+      <div class="trust">
+        <span><svg class="icon"><use href="#i-check"/></svg>Оплата по счёту</span>
+        <span><svg class="icon"><use href="#i-check"/></svg>Пакет не сгорает</span>
+        <span><svg class="icon"><use href="#i-check"/></svg>Личный кабинет</span>
+      </div>
     </div>
 
-    <!-- Навигация -->
-    <header class="w-full max-w-[1200px] mx-auto px-6 py-6 flex justify-between items-center">
-        <div class="flex items-center space-x-3">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5">
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="M12 2L12 22 M2 12L22 12 M4.9 4.9L19.1 19.1 M4.9 19.1L19.1 4.9"></path>
-            </svg>
-            <span class="text-paper-white font-medium tracking-tight">Taxi Watcher</span>
-        </div>
-        
-        <div class="hidden md:flex items-center space-x-6 text-sm font-medium text-silver">
-            <a href="#features" class="hover:text-paper-white transition">Архитектура</a>
-            <a href="#terminal" class="hover:text-paper-white transition">Спецификация</a>
-            <a href="#pricing" class="hover:text-paper-white transition">Тарифы</a>
-            <a href="/b2b/login" class="hover:text-paper-white transition">Войти в ЛК</a>
-            <a href="#form" class="btn-primary ml-4">Запросить доступ</a>
-        </div>
-        <div class="md:hidden">
-            <a href="/b2b/login" class="btn-secondary text-sm">ЛК</a>
-        </div>
-    </header>
+    <aside class="meter" aria-label="Пример ответа сервиса">
+      <div class="meter-top"><span class="sign">ТАКСИ</span><span id="m-city">Москва</span></div>
+      <div class="lcd">
+        <small>Цена Яндекс Такси</small>
+        <div class="big"><span id="m-price">2050</span><em id="m-cur">₽</em></div>
+        <div class="mrow"><span>без спроса <b id="m-base">1339</b></span><span class="surge" id="m-surge">спрос ×1.53</span></div>
+        <div class="mrow"><span>подача <b id="m-wait">~3 мин</b></span><span><b id="m-dist">24,8 км</b></span></div>
+      </div>
+      <div class="route"><div><i></i><span id="m-from">Леси Украинки, 4к1</span></div><div><i></i><span id="m-to">Люсиновская, 7/8с1</span></div></div>
+      <p class="demo-note">// пример ответа, значения демонстрационные</p>
+    </aside>
+  </div>
+</div>
 
-    <main class="max-w-[1200px] mx-auto px-6">
-        
-        <!-- HERO -->
-        <section class="py-20 md:py-32 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center border-b border-ash border-opacity-30">
-            <div class="space-y-8">
-                <div class="eyebrow-badge">
-                    <span class="w-2 h-2 rounded-full bg-live-wire mr-2 shadow-[0_0_8px_rgba(238,243,95,0.4)]"></span>
-                    SYSTEM_STATUS: ONLINE 99.9%
-                </div>
-                
-                <h1 class="text-5xl sm:text-6xl md:text-[68px] font-light text-paper-white leading-[1.1] tracking-tight-ds">
-                    Парсинг цен Яндекс.Такси. <br>
-                    <span class="text-live-wire font-normal">Без ограничений.</span>
-                </h1>
-                
-                <p class="text-lg text-silver leading-[1.7] max-w-xl">
-                    Прямой инфраструктурный эндпоинт для логистики и e-commerce. Получайте точную стоимость, тарифы, повышенный спрос (surge) и время подачи. Без капчи, без банов IP и без бюрократии.
-                </p>
+<div class="ticker" aria-hidden="true"><div class="ticker-in" id="tk"></div></div>
 
-                <div class="flex items-center space-x-4 pt-4">
-                    <a href="#form" class="btn-primary">
-                        Получить API-ключ
-                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                    </a>
-                    <a href="#terminal" class="btn-secondary">
-                        Смотреть JSON
-                    </a>
-                </div>
-            </div>
+<!-- ЗАЧЕМ -->
+<section id="why">
+  <div class="wrap">
+    <div class="kicker rv">Зачем таксопарку</div>
+    <h2 class="rv">Цена рынка — <em>перед глазами</em>, <s>а не на ощупь</s></h2>
+    <p class="sub rv">Таксопарки зарабатывают на разнице между ценой, временем и спросом. Taxi Watcher отдаёт эти данные в готовом виде.</p>
+    <div class="grid4">
+      <article class="card rv"><div class="ic"><svg class="icon"><use href="#i-chart"/></svg></div><h3>Сверяйте свои тарифы с рынком</h3><p>Сравнивайте цены своей службы с Яндекс Такси по тем же маршрутам и вовремя корректируйте тарифную сетку.</p></article>
+      <article class="card rv"><div class="ic"><svg class="icon"><use href="#i-flame"/></svg></div><h3>Видите повышенный спрос</h3><p>Цена с коэффициентом и базовая цена отдельно: понятно, где спрос горит и куда направить водителей.</p></article>
+      <article class="card rv"><div class="ic"><svg class="icon"><use href="#i-clock"/></svg></div><h3>Знаете время подачи</h3><p>Ориентируйте клиентов и диспетчеров по реальным срокам подачи на рынке, а не по ощущениям.</p></article>
+      <article class="card rv"><div class="ic"><svg class="icon"><use href="#i-code"/></svg></div><h3>Встраивайте куда угодно</h3><p>Один REST-эндпоинт и ключ в заголовке. Подключается к диспетчерской, CRM, боту или мобильному приложению.</p></article>
+    </div>
+  </div>
+</section>
 
-            <!-- Иллюстрация: Схема архитектуры (Twingate style diagram) -->
-            <div class="relative w-full aspect-square max-w-md mx-auto opacity-90">
-                <!-- Концентрические круги -->
-                <div class="absolute inset-0 rounded-full border border-ash opacity-30 scale-100"></div>
-                <div class="absolute inset-4 rounded-full border border-ash opacity-50 scale-75"></div>
-                <div class="absolute inset-8 rounded-full border border-ash opacity-70 scale-50"></div>
-                
-                <!-- Ноды -->
-                <div class="absolute top-[15%] left-[20%] w-10 h-10 bg-obsidian border border-circuit-teal rounded-lg shadow-subtle flex items-center justify-center text-circuit-teal font-mono-ui text-xs">A</div>
-                <div class="absolute bottom-[20%] right-[15%] w-10 h-10 bg-obsidian border border-circuit-teal rounded-lg shadow-subtle flex items-center justify-center text-circuit-teal font-mono-ui text-xs">B</div>
-                <div class="absolute top-[40%] right-[10%] w-3 h-3 bg-signal-violet rounded-full shadow-[0_0_12px_rgba(182,171,255,0.6)]"></div>
-                
-                <!-- Центральный хаб -->
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-carbon shadow-subtle rounded-2xl border border-ash flex items-center justify-center z-10">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#eef35f" stroke-width="1.5">
-                        <polyline points="16 18 22 12 16 6"></polyline>
-                        <polyline points="8 6 2 12 8 18"></polyline>
-                    </svg>
-                    <!-- Status pip -->
-                    <div class="absolute -top-2 -right-2 bg-live-wire text-void-black text-[10px] font-bold px-2 py-0.5 rounded-full shadow-btn-inset">200</div>
-                </div>
+<!-- КАК -->
+<section id="how" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="kicker rv">Как это работает</div>
+    <h2 class="rv">Три шага <em>до первой цены</em></h2>
+    <div class="steps">
+      <div class="step rv"><h3>Оставьте заявку</h3><p>Короткая форма ниже. Заявка сразу прилетает нам в Telegram — отвечаем быстро и без анкет на десять страниц.</p></div>
+      <div class="step rv"><h3>Оплатите пакет</h3><p>Согласуем объём запросов, выставим счёт, зачислим пакет на ваш ключ и откроем личный кабинет.</p></div>
+      <div class="step rv"><h3>Делайте запросы</h3><p>Передайте адреса или координаты в заголовке <code style="font-family:var(--mono);color:var(--y)">X-API-Key</code> — и получите JSON с ценой и тарифом.</p></div>
+    </div>
+  </div>
+</section>
 
-                <!-- Соединительные линии (SVG) -->
-                <svg class="absolute inset-0 w-full h-full -z-10" viewBox="0 0 100 100">
-                    <line x1="25" y1="20" x2="50" y2="50" stroke="#00cbaa" stroke-width="0.5" stroke-dasharray="2 2" />
-                    <line x1="80" y1="80" x2="50" y2="50" stroke="#00cbaa" stroke-width="0.5" stroke-dasharray="2 2" />
-                </svg>
-            </div>
-        </section>
-
-        <!-- TERMINAL (JSON SHOWCASE) -->
-        <section id="terminal" class="py-24 border-b border-ash border-opacity-30 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            <div class="lg:col-span-5 space-y-6">
-                <h2 class="text-[32px] md:text-5xl font-light text-paper-white leading-[1.2] tracking-tight-hd">
-                    Один запрос. <br>Полная <span class="text-signal-violet font-normal">аналитика.</span>
-                </h2>
-                <p class="text-silver text-base leading-[1.7]">
-                    Передайте координаты или физические адреса. Наш шлюз автоматически проведет геокодинг, рассчитает маршрут и вернет чистый JSON со всеми тарифами, базовой ценой и текущим коэффициентом (Surge).
-                </p>
-                <ul class="space-y-4 pt-4 text-sm text-silver font-medium">
-                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Автоматический геокодинг</li>
-                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Разделение цены: базовая и с учетом спроса</li>
-                    <li class="flex items-start"><svg class="w-5 h-5 text-circuit-teal mr-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Время подачи и дистанция</li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-7 w-full bg-obsidian rounded-xl shadow-subtle p-2">
-                <!-- Макет окна терминала -->
-                <div class="flex items-center px-4 py-3 border-b border-ash border-opacity-50">
-                    <div class="flex space-x-2">
-                        <div class="w-3 h-3 rounded-full bg-ash"></div>
-                        <div class="w-3 h-3 rounded-full bg-ash"></div>
-                        <div class="w-3 h-3 rounded-full bg-ash"></div>
-                    </div>
-                    <div class="ml-4 font-mono-ui text-xs text-smoke">POST /api/v1/estimate</div>
-                </div>
-                <!-- Код -->
-                <div class="p-6 overflow-x-auto">
-<pre class="font-mono-ui text-[13px] leading-[1.6]"><code class="text-paper-white">{
-  <span class="text-circuit-teal">"status"</span>: <span class="text-live-wire">"success"</span>,
-  <span class="text-circuit-teal">"timestamp"</span>: <span class="text-signal-violet">1723124761</span>,
-  <span class="text-circuit-teal">"data"</span>: {
-    <span class="text-circuit-teal">"from"</span>: <span class="text-live-wire">"Москва, улица Леси Украинки, 4к1</span>,
-    <span class="text-circuit-teal">"to"</span>: <span class="text-live-wire">"Москва, Люсиновская улица, 7/8с1"</span>,
-    <span class="text-circuit-teal">"tariff"</span>: <span class="text-live-wire">"econom"</span>,
-    <span class="text-smoke">/* Финальная цена списания (RUB) */</span>
-    <span class="text-circuit-teal">"price"</span>: <span class="text-signal-violet">2050</span>,
-    <span class="text-smoke">/* Цена без кэфа повышенного спроса */</span>
-    <span class="text-circuit-teal">"base_price"</span>: <span class="text-signal-violet">1339</span>,
-    <span class="text-circuit-teal">"surge_active"</span>: <span class="text-signal-violet">true</span>,
-    <span class="text-circuit-teal">"distance"</span>: <span class="text-live-wire">"24,78 км"</span>,
-    <span class="text-circuit-teal">"wait_time"</span>: <span class="text-live-wire">"~ 3 мин"</span>
+<!-- API -->
+<section id="terminal">
+  <div class="wrap api-grid">
+    <div>
+      <div class="kicker rv">API</div>
+      <h2 class="rv">Один запрос. <em>Весь ответ.</em></h2>
+      <p class="sub rv">Отправьте адреса — сервис сам определит координаты, построит маршрут и вернёт цены по выбранному тарифу.</p>
+      <ul class="checks rv">
+        <li><svg class="icon"><use href="#i-check"/></svg>Геокодинг адресов — не нужно считать координаты самим</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>Цена с повышенным спросом и без него</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>Дистанция, длительность и время подачи</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>Валюта страны в поле <code style="font-family:var(--mono);color:var(--y)">currency</code></li>
+      </ul>
+    </div>
+    <div class="code rv">
+      <div class="code-h" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-t="resp">JSON</button>
+        <button class="tab" role="tab" aria-selected="false" data-t="curl">curl</button>
+        <button class="tab" role="tab" aria-selected="false" data-t="py">Python</button>
+        <button class="copy" id="copyBtn" type="button"><svg class="icon"><use href="#i-copy"/></svg><span>Копировать</span></button>
+      </div>
+<pre class="pane" data-p="resp"><code>{
+  <span class="k">"status"</span>: <span class="s">"success"</span>,
+  <span class="k">"timestamp"</span>: <span class="n">1723124761</span>,
+  <span class="k">"data"</span>: {
+    <span class="k">"from"</span>: <span class="s">"Москва, улица Леси Украинки, 4к1"</span>,
+    <span class="k">"to"</span>: <span class="s">"Москва, Люсиновская улица, 7/8с1"</span>,
+    <span class="k">"tariff"</span>: <span class="s">"econom"</span>,
+    <span class="k">"price"</span>: <span class="n">2050</span>,        <span class="c">// с учётом спроса</span>
+    <span class="k">"base_price"</span>: <span class="n">1339</span>,   <span class="c">// без коэффициента</span>
+    <span class="k">"surge_active"</span>: <span class="b">true</span>,
+    <span class="k">"currency"</span>: <span class="s">"RUB"</span>,
+    <span class="k">"distance"</span>: <span class="s">"24,78 км"</span>,
+    <span class="k">"wait_time"</span>: <span class="s">"~ 3 мин"</span>
   }
 }</code></pre>
-                </div>
-            </div>
-        </section>
+<pre class="pane" data-p="curl" hidden><code id="c-curl">curl -X POST "https://YOUR_HOST/api/v1/estimate" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"from": "Москва, улица Леси Украинки, 4к1",
+       "to": "Москва, Люсиновская улица, 7/8с1",
+       "tariff": "econom"}'</code></pre>
+<pre class="pane" data-p="py" hidden><code id="c-py">import requests
 
-        <!-- 3-COL FEATURES GRID -->
-        <section id="features" class="py-24 border-b border-ash border-opacity-30">
-            <h2 class="text-[32px] md:text-[48px] font-light text-paper-white leading-[1.2] tracking-tight-hd text-center mb-16">
-                Спроектировано для <span class="text-signal-violet font-normal">нагрузок</span>
-            </h2>
+r = requests.post(
+    "https://YOUR_HOST/api/v1/estimate",
+    headers={"X-API-Key": "YOUR_API_KEY"},
+    json={"from": "Москва, улица Леси Украинки, 4к1",
+          "to": "Москва, Люсиновская улица, 7/8с1",
+          "tariff": "econom"},
+)
+print(r.json()["data"]["price"])</code></pre>
+    </div>
+  </div>
+</section>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Card 1 -->
-                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
-                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-circuit-teal">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Никаких блокировок</h3>
-                    <p class="text-silver text-base leading-[1.7] mt-3">Мы сами управляем ротацией IP и заголовками. Ваша система получает данные без обрывов соединения и решения капчи.</p>
-                </div>
+<!-- СТРАНЫ -->
+<section class="bg2" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="kicker rv">География</div>
+    <h2 class="rv">Россия, Беларусь, <em>Казахстан</em> <s>и не только</s></h2>
+    <p class="sub rv">Сервис работает там, где доступен Яндекс Такси. Цена приходит в локальной валюте.</p>
+    <div class="geo">
+      <div class="card rv"><span class="big-cc">RU</span><h3>Россия</h3><span class="cur">RUB · ₽</span><p>Москва, Санкт-Петербург, миллионники и региональные города.</p></div>
+      <div class="card rv"><span class="big-cc">BY</span><h3>Беларусь</h3><span class="cur">BYN · Br</span><p>Минск и города страны, где работает Яндекс Такси.</p></div>
+      <div class="card rv"><span class="big-cc">KZ</span><h3>Казахстан</h3><span class="cur">KZT · ₸</span><p>Алматы, Астана и другие города с сервисом Яндекс Такси.</p></div>
+    </div>
+    <p class="more rv">Работаете в другой стране? Напишите в заявке город — проверим доступность.</p>
+  </div>
+</section>
 
-                <!-- Card 2 -->
-                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
-                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-live-wire">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Низкая задержка</h3>
-                    <p class="text-silver text-base leading-[1.7] mt-3">Ответ API за <span class="text-paper-white">200–800мс</span>. Встроенное кэширование геокодинга обеспечивает моментальный доступ к тарифам.</p>
-                </div>
+<!-- ПАКЕТЫ -->
+<section id="packages">
+  <div class="wrap">
+    <div class="kicker rv">Оплата</div>
+    <h2 class="rv">Платите за запросы, <em>а не за месяцы</em></h2>
+    <p class="sub rv">Никаких подписок и сгорающих лимитов: купили пакет — используйте, когда нужно.</p>
+    <div class="pk">
+      <div class="pk-main rv">
+        <h3>Пакеты запросов</h3>
+        <p>Докупайте когда нужно — новые пакеты прибавляются к остатку.</p>
+        <div class="sum"><i>1 700</i><b>+</b><i>2 000</i><b>=</b><i>3 700</i></div>
+        <p style="font-size:13px;margin:-14px 0 22px;opacity:.65;position:relative;z-index:1">Пример: пакеты суммируются на остатке ключа.</p><a href="#form" class="btn" style="background:#111;color:var(--y);position:relative;z-index:1">Узнать стоимость <svg class="icon"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="pk-side">
+        <div class="card rv"><div class="ic"><svg class="icon"><use href="#i-infinity"/></svg></div><div><h3>Без срока действия</h3><p>Пакет не сгорает в конце месяца.</p></div></div>
+        <div class="card rv"><div class="ic"><svg class="icon"><use href="#i-shield"/></svg></div><div><h3>Без ухода в минус</h3><p>Закончился пакет — API отвечает 429. Неожиданных списаний не бывает.</p></div></div>
+        <div class="card rv"><div class="ic"><svg class="icon"><use href="#i-doc"/></svg></div><div><h3>Оплата по счёту</h3><p>Безналичный расчёт по <a href="/documents/public-offer.html" style="color:var(--y);text-decoration:underline">публичной оферте</a>.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-                <!-- Card 3 -->
-                <div class="bg-obsidian rounded-[12px] p-8 shadow-subtle flex flex-col items-start hover:bg-carbon transition duration-300">
-                    <div class="w-10 h-10 rounded-lg bg-carbon border border-ash shadow-subtle flex items-center justify-center mb-6 text-signal-violet">
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M3 9h18M9 21V9"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-medium text-paper-white tracking-tight">Интеграция за минуты</h3>
-                    <p class="text-silver text-base leading-[1.7] mt-3">Используйте стандартный <code class="font-mono-ui text-xs text-signal-violet bg-carbon px-1 py-0.5 rounded">X-API-Key</code>. Готово к работе с Python, Node.js, Go и PHP из коробки.</p>
-                </div>
-            </div>
-        </section>
+<!-- FAQ -->
+<section id="faq" style="background:var(--bg2);border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="kicker rv">Вопросы</div>
+    <h2 class="rv">Частые <em>вопросы</em></h2>
+    <div class="faq">
+      <details class="rv"><summary>Как таксопарку получить доступ к API?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Оставьте заявку в форме ниже — она сразу попадёт к нам в Telegram. Мы свяжемся, согласуем объём, выставим счёт и выдадим API-ключ и доступ в личный кабинет. Саморегистрации нет.</p></details>
+      <details class="rv"><summary>Как считаются запросы и что будет, когда пакет закончится?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Каждый запрос к API списывает один запрос из пакета, в том числе ответ из кэша. Пакеты суммируются и не сгорают по времени. Когда остаток равен нулю, API отвечает кодом 429 — ухода в минус нет.</p></details>
+      <details class="rv"><summary>Насколько свежие данные?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Реальное обращение к источнику по одному маршруту происходит примерно раз в 10 минут. Между ними вы получаете актуальное кэшированное значение с отметкой времени <code style="font-family:var(--mono);color:var(--y)">cached_at</code>.</p></details>
+      <details class="rv"><summary>Есть ли ограничение по частоте запросов?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Да, для каждого ключа задаётся лимит запросов в минуту. Его можно увеличить под вашу нагрузку.</p></details>
+      <details class="rv"><summary>В каких странах работает сервис?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Там, где доступен Яндекс Такси: Россия, Беларусь, Казахстан и другие страны. Цена возвращается в локальной валюте в поле <code style="font-family:var(--mono);color:var(--y)">currency</code>.</p></details>
+      <details class="rv"><summary>Как оплатить и получить документы?<svg class="icon"><use href="#i-plus"/></svg></summary><p>Безналичным расчётом по счёту на основании <a href="/documents/public-offer.html" style="color:var(--y);text-decoration:underline">публичной оферты</a>. Оплаченный пакет зачисляется на ваш ключ.</p></details>
+    </div>
+  </div>
+</section>
 
-        <!-- PRICING -->
-        <section id="pricing" class="py-24 border-b border-ash border-opacity-30">
-            <h2 class="text-[32px] md:text-[48px] font-light text-paper-white leading-[1.2] tracking-tight-hd text-center mb-16">
-                Прозрачные <span class="text-live-wire font-normal">тарифы</span>
-            </h2>
+<!-- ФОРМА -->
+<section id="form" class="order">
+  <div class="wrap order-grid">
+    <div>
+      <div class="kicker rv">Заявка</div>
+      <h2 class="rv">Закажите <em>доступ</em> <s>как такси</s></h2>
+      <p class="sub rv">Заполните «маршрут» — и заявка сразу окажется у нас в Telegram. Ответим и выставим счёт.</p>
+      <p class="sub rv" style="margin-top:18px;font-size:16px">Уже есть ключ? <a href="/b2b/login" style="color:var(--y);font-weight:800;text-decoration:underline">Войти в личный кабинет</a></p>
+    </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                <!-- Стартовый -->
-                <div class="bg-obsidian rounded-[12px] p-10 shadow-subtle flex flex-col justify-between relative overflow-hidden">
-                    <div>
-                        <div class="text-smoke text-sm font-medium tracking-wide uppercase mb-2">Пакет // Старт</div>
-                        <div class="text-4xl text-paper-white font-light tracking-tight-ds">5 000 ₽ <span class="text-lg text-smoke">/ мес</span></div>
-                        
-                        <ul class="mt-8 space-y-4 text-silver text-sm">
-                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> До 5 000 запросов</li>
-                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Rate limit: 10 req/min</li>
-                            <li class="flex items-center"><svg class="w-4 h-4 text-live-wire mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Все тарифы Яндекса</li>
-                        </ul>
-                    </div>
-                    <a href="#form" class="btn-secondary justify-center w-full mt-10">Запросить</a>
-                </div>
+    <div class="ticket rv" id="ticket">
+      <div class="t-head"><span class="sign">ТАКСИ</span><b>Заказ доступа</b></div>
+      <div class="rt">
+        <div class="pin"><i></i><u></u><i></i></div>
+        <form id="leadForm" novalidate>
+          <label class="fld"><span>Откуда — ваш таксопарк</span><input type="text" name="company" maxlength="120" autocomplete="organization" placeholder="Название парка или службы"></label>
+          <label class="fld"><span>Куда — эл. почта <em style="font-style:normal;color:#c0392b">*</em></span><input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@company.com"></label>
+          <label class="fld"><span>Как связаться — Telegram</span><input type="text" name="tg_contact" maxlength="64" autocomplete="off" placeholder="@username"></label>
+          <button type="submit" id="submitBtn" class="btn">Вызвать доступ <svg class="icon"><use href="#i-arrow"/></svg></button>
+          <div id="formStatus" class="msg" role="alert"></div>
+          <p class="fine">Нажимая кнопку, вы соглашаетесь с <a href="/documents/public-offer.html">офертой</a>.</p>
+        </form>
+      </div>
+      <div class="road" aria-hidden="true">
+        <svg class="car" id="car" viewBox="0 0 92 50"><rect x="6" y="20" width="80" height="22" rx="9" fill="#FFD21F" stroke="#14181D" stroke-width="3"/><path d="M22 20l8-12h28l10 12" fill="#FFD21F" stroke="#14181D" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="2" width="20" height="7" rx="2" fill="#14181D"/><path d="M33 20l5-8h10v8zM52 20v-8h6l6 8z" fill="#cfe6f2" stroke="#14181D" stroke-width="2"/><circle cx="26" cy="42" r="7" fill="#14181D"/><circle cx="68" cy="42" r="7" fill="#14181D"/><circle cx="26" cy="42" r="2.500" fill="#F6F2E4"/><circle cx="68" cy="42" r="2.500" fill="#F6F2E4"/></svg>
+      </div>
+      <div class="ok-box" role="status" aria-live="polite">
+        <h3>Машина подана!</h3>
+        <p>Заявка у нас. Напишем вам в ближайшее время.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
 
-                <!-- Бизнес (Акцентный) -->
-                <div class="bg-slate bg-opacity-20 rounded-[12px] p-10 shadow-[inset_0_0_0_1px_rgba(182,171,255,0.3)] flex flex-col justify-between relative overflow-hidden">
-                    <!-- Violet glow bg -->
-                    <div class="absolute top-0 right-0 w-64 h-64 bg-signal-violet opacity-5 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
-                    
-                    <div>
-                        <div class="flex justify-between items-center mb-2">
-                            <div class="text-signal-violet text-sm font-medium tracking-wide uppercase">Пакет // Бизнес</div>
-                            <div class="text-void-black text-[10px] font-bold uppercase bg-signal-violet px-2 py-0.5 rounded-full">Popular</div>
-                        </div>
-                        <div class="text-4xl text-paper-white font-light tracking-tight-ds">12 000 ₽ <span class="text-lg text-signal-violet opacity-70">/ мес</span></div>
-                        
-                        <ul class="mt-8 space-y-4 text-paper-white text-sm">
-                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> До 15 000 запросов</li>
-                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Повышенный лимит: 30 req/min</li>
-                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Выделенный прокси-пул</li>
-                            <li class="flex items-center"><svg class="w-4 h-4 text-signal-violet mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> SLA и поддержка 24/7</li>
-                        </ul>
-                    </div>
-                    <a href="#form" class="btn-primary justify-center w-full mt-10">Запросить</a>
-                </div>
-            </div>
-        </section>
+<footer class="ftr">
+  <div class="checker" aria-hidden="true" style="margin-bottom:36px"></div>
+  <div class="wrap">
+    <div class="brand"><img src="/static/img/logo-circle.png" alt="" width="34" height="34">TAXI WATCHER</div>
+    <nav aria-label="Ссылки">
+      <a href="/b2b/login">Личный кабинет</a>
+      <a href="/api/docs">Документация API</a>
+      <a href="/documents/public-offer.html">Договор оферты</a>
+      <a href="https://t.me/TaxiPriceWatcher_bot" target="_blank" rel="noopener">Telegram-бот для пассажиров</a>
+    </nav>
+    <span>© 2024–2026 Taxi Watcher</span>
+  </div>
+  <div class="mark" aria-hidden="true">Taxi Watcher</div>
+</footer>
 
-        <!-- FORM: INSTRUMENT PANEL -->
-        <section id="form" class="py-24">
-            <div class="max-w-[600px] mx-auto bg-obsidian rounded-2xl shadow-subtle p-8 md:p-12 relative overflow-hidden">
-                <!-- Акцентная полоса сверху -->
-                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-live-wire to-signal-violet"></div>
-                
-                <h2 class="text-3xl font-light text-paper-white tracking-tight-hd mb-2">Начать интеграцию</h2>
-                <p class="text-smoke text-sm mb-10">Оставьте контакты для генерации ключа. Выдадим песочницу на 100 бесплатных запросов.</p>
+<script>
+(function(){
+  /* ticker */
+  var words=['Москва','Минск','Алматы','Санкт-Петербург','Астана','Казань','Новосибирск','Екатеринбург','Гомель','Шымкент'];
+  var tk=document.getElementById('tk'),h='';
+  for(var r=0;r<2;r++)words.forEach(function(w){h+='<span>'+w+'</span>'});
+  tk.innerHTML=h+h;
 
-                <form id="leadForm" class="space-y-6">
-                    <div>
-                        <label class="block text-silver text-xs font-medium mb-2">Email</label>
-                        <input type="email" name="email" required placeholder="dev@company.com" 
-                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
-                    </div>
+  /* reveal */
+  var rv=document.querySelectorAll('.rv');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+    rv.forEach(function(el){io.observe(el)});
+  }else rv.forEach(function(el){el.classList.add('in')});
 
-                    <div>
-                        <label class="block text-silver text-xs font-medium mb-2">Telegram</label>
-                        <input type="text" name="tg_contact" placeholder="@username" 
-                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
-                    </div>
+  /* tabs + copy */
+  var tabs=document.querySelectorAll('.tab'),cur='resp';
+  tabs.forEach(function(t){t.addEventListener('click',function(){
+    cur=t.dataset.t;
+    tabs.forEach(function(x){x.setAttribute('aria-selected',x===t)});
+    document.querySelectorAll('.pane').forEach(function(p){p.hidden=p.dataset.p!==cur});
+  })});
+  document.getElementById('copyBtn').addEventListener('click',function(){
+    var p=document.querySelector('.pane[data-p="'+cur+'"]'),b=this.querySelector('span');
+    var txt=p.textContent;
+    function ok(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Копировать'},1600)}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){});
+  });
 
-                    <div>
-                        <label class="block text-silver text-xs font-medium mb-2">Проект</label>
-                        <input type="text" name="company" placeholder="E-commerce / Доставка" 
-                            class="w-full bg-carbon text-paper-white text-sm p-3 rounded-lg shadow-input-inset focus:outline-none focus:ring-1 focus:ring-signal-violet transition">
-                    </div>
+  /* taxi meter demo */
+  var demos=[
+    {city:'Москва',cur:'₽',p:2050,b:1339,w:'~3 мин',d:'24,8 км',f:'Леси Украинки, 4к1',t:'Люсиновская, 7/8с1'},
+    {city:'Минск',cur:'Br',p:14,b:12,w:'~4 мин',d:'6,1 км',f:'пр. Независимости, 25',t:'ул. Ковальской, 2'},
+    {city:'Алматы',cur:'₸',p:3200,b:2400,w:'~5 мин',d:'9,3 км',f:'пр. Аль-Фараби, 77',t:'ул. Достык, 180'}
+  ],i=0,reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(id){return document.getElementById(id)}
+  function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+  function show(d){
+    $('m-city').textContent=d.city;$('m-cur').textContent=d.cur;$('m-base').textContent=fmt(d.b);
+    $('m-surge').textContent='спрос ×'+(d.p/d.b).toFixed(2);$('m-wait').textContent=d.w;$('m-dist').textContent=d.d;
+    $('m-from').textContent=d.f;$('m-to').textContent=d.t;
+    var el=$('m-price');
+    if(reduce){el.textContent=fmt(d.p);return}
+    var t0=performance.now(),dur=900;
+    (function f(t){var k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(d.p*e));if(k<1)requestAnimationFrame(f)})(t0);
+  }
+  show(demos[0]);
+  if(!reduce)setInterval(function(){i=(i+1)%demos.length;show(demos[i])},4600);
 
-                    <button type="submit" id="submitBtn" class="btn-primary w-full justify-center py-3.5 mt-2">
-                        Сгенерировать ключ
-                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                    </button>
-                    
-                    <div id="formStatus" class="hidden text-center p-4 mt-4 bg-carbon shadow-subtle rounded-lg border-l-2 border-live-wire">
-                        <span class="text-live-wire text-sm font-medium">Запрос принят на рассмотрение.</span>
-                    </div>
-                </form>
-            </div>
-        </section>
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="border-t border-ash border-opacity-30 py-8 text-sm font-medium text-smoke">
-        <div class="max-w-[1200px] mx-auto px-6 flex flex-col md:flex-row justify-between items-center">
-            <div>© 2024–2026 Taxi Watcher Platform</div>
-            <div class="mt-4 md:mt-0 flex space-x-6">
-                <a href="/documents/public-offer.html" class="hover:text-paper-white transition">Договор оферты</a>
-                <a href="https://t.me/TaxiPriceWatcher_bot" target="_blank" class="hover:text-paper-white transition">B2C Телеграм бот</a>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Скрипт отправки формы -->
-    <script>
-        document.getElementById('leadForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('submitBtn');
-            const status = document.getElementById('formStatus');
-            const formData = new FormData(e.target);
-
-            btn.disabled = true;
-            btn.innerHTML = 'Обработка... <svg class="animate-spin ml-2 w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
-
-            try {
-                const response = await fetch('/api/leads', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (response.ok) {
-                    status.classList.remove('hidden');
-                    e.target.reset();
-                    btn.innerHTML = 'Заявка принята';
-                    btn.classList.replace('bg-live-wire', 'bg-ash');
-                    btn.classList.replace('text-void-black', 'text-silver');
-                } else {
-                    alert('Ошибка сервера.');
-                    btn.innerHTML = 'Повторить попытку';
-                    btn.disabled = false;
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Ошибка сети.');
-                btn.innerHTML = 'Повторить попытку';
-                btn.disabled = false;
-            }
-        });
-    </script>
+  /* lead form */
+  var form=$('leadForm'),btn=$('submitBtn'),st=$('formStatus');
+  function err(m){st.textContent=m;st.className='msg err'}
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    st.className='msg';
+    var em=form.email.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){err('Проверьте адрес эл. почты.');form.email.focus();return}
+    btn.disabled=true;var old=btn.innerHTML;btn.textContent='Вызываем…';
+    fetch('/api/leads',{method:'POST',body:new FormData(form)}).then(function(r){
+      if(!r.ok)throw new Error(r.status);
+      form.reset();
+      var t=$('ticket');t.classList.add('done');
+      var car=$('car'),road=car.parentNode;
+      requestAnimationFrame(function(){requestAnimationFrame(function(){car.style.left=(road.clientWidth-96)+'px'})});
+    }).catch(function(){
+      err('Не удалось отправить заявку. Попробуйте ещё раз или напишите нам в Telegram.');
+      btn.disabled=false;btn.innerHTML=old;
+    });
+  });
+})();
+</script>
 </body>
 </html>

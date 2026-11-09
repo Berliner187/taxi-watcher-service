@@ -1,82 +1,117 @@
 <!DOCTYPE html>
-<html lang="ru" class="scroll-smooth bg-black text-silver">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>B2B Login | Taxi Watcher</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { theme: { extend: {
-            colors: {
-                'void-black': '#000000', 'obsidian': '#0e0f11', 'carbon': '#141617',
-                'graphite': '#1d2023', 'ash': '#303438', 'fog': '#61626b',
-                'smoke': '#8d8d96', 'silver': '#cfcfd3', 'paper-white': '#ffffff',
-                'signal-violet': '#b6abff', 'live-wire': '#eef35f', 'circuit-teal': '#00cbaa',
-            },
-            fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] }
-        }}}
-    </script>
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .input-field {
-            background: #141617; color: #fff; border-radius: 8px; padding: 12px 16px;
-            font-size: 14px; box-shadow: inset 0 0 0 1px #303438, inset 0 2px 4px rgba(0,0,0,.5);
-            transition: all .2s; width: 100%;
-        }
-        .input-field:focus { outline: none; box-shadow: inset 0 0 0 1px #b6abff; }
-        .btn-primary {
-            background: #eef35f; color: #000; border-radius: 50px; padding: 14px 24px;
-            font-weight: 600; font-size: 14px; box-shadow: inset 0 2.5px 0 -2px rgba(255,255,255,.6);
-            transition: all .2s; width: 100%;
-        }
-        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход для таксопарков — Taxi Watcher</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0A0C0F">
+<link rel="icon" href="/static/img/logo-circle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--bg:#0A0C0F;--card:#14181D;--line:#232A33;--line2:#2E3743;--tx:#F3F5F7;--tx2:#A8B1BC;--tx3:#6B7683;--y:#FFD21F;--bad:#FF6B6B;
+--disp:'Unbounded','Manrope',system-ui,sans-serif;--sans:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--y);color:#000}
+:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:6px}
+.icon{width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.split{display:grid;grid-template-columns:1.05fr .95fr;min-height:100vh}
+.side{position:relative;padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;border-right:1px solid var(--line);background:radial-gradient(circle at 15% 100%,rgba(255,210,31,.14),transparent 55%)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;font-size:15px;letter-spacing:-.01em}
+.brand img{width:36px;height:36px;border-radius:50%}
+.hero-t{position:relative;z-index:1}
+.hero-t b{display:block;font-family:var(--disp);font-weight:900;text-transform:uppercase;letter-spacing:-.05em;line-height:.9}
+.hero-t .a{font-size:clamp(60px,9vw,140px);color:var(--y)}
+.hero-t .b{font-size:clamp(44px,6.6vw,100px);color:var(--bg);-webkit-text-stroke:4px var(--tx);paint-order:stroke fill;letter-spacing:-.01em}
+.hero-t p{margin-top:22px;color:var(--tx2);max-width:380px;font-weight:600}
+.stripe{position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-conic-gradient(var(--y) 0 25%,#0A0C0F 0 50%) 0 0/16px 16px}
+.road{position:absolute;left:0;right:0;bottom:44px;height:60px;overflow:hidden;pointer-events:none}
+.car{position:absolute;bottom:0;left:-110px;width:92px;animation:drive 9s linear infinite}
+@keyframes drive{to{left:100%}}
+.main{display:flex;flex-direction:column;padding:40px 56px}
+.back{display:inline-flex;align-items:center;gap:8px;color:var(--tx2);font-weight:700;font-size:14px;align-self:flex-end}
+.back:hover{color:var(--y)}
+.formbox{margin:auto;width:100%;max-width:420px;padding:32px 0}
+.chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#111;background:var(--y);padding:5px 12px;border-radius:7px}
+h1{font-family:var(--disp);font-weight:800;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.045em;line-height:1;text-transform:uppercase;margin:22px 0 10px}
+.sub{color:var(--tx2);font-weight:500;margin-bottom:30px}
+label{display:block;margin-bottom:18px}
+label>span{display:block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:8px}
+.in{position:relative}
+.in .icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--tx3);pointer-events:none;transition:color .15s}
+.in:focus-within .icon{color:var(--y)}
+input{width:100%;height:56px;border-radius:14px;border:1.5px solid var(--line2);background:var(--card);padding:0 48px 0 46px;font:600 16px var(--sans);color:var(--tx);transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--tx3)}
+input:focus{outline:none;border-color:var(--y);box-shadow:0 0 0 4px rgba(255,210,31,.18)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--tx3);cursor:pointer;border-radius:10px}
+.eye:hover{color:var(--tx)}.eye .icon{position:static;transform:none;color:inherit}
+.err{display:flex;gap:10px;align-items:flex-start;background:rgba(255,107,107,.1);color:#ffb1b1;box-shadow:inset 0 0 0 1px rgba(255,107,107,.4);border-radius:12px;padding:12px 14px;font-weight:700;font-size:14.5px;margin-bottom:20px}
+.err .icon{color:var(--bad);margin-top:2px}
+.btn{width:100%;height:58px;border:0;border-radius:999px;background:var(--y);color:#111;font:800 16px var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 30px -10px rgba(255,210,31,.6);transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-2px);background:#ffdc4d}
+.btn[disabled]{opacity:.7;cursor:default;transform:none}
+.btn .icon{transition:transform .2s}.btn:hover .icon{transform:translateX(4px)}
+.alt{margin-top:26px;padding-top:22px;border-top:1px dashed var(--line2);color:var(--tx2);font-size:14.5px;font-weight:600}
+.alt a{color:var(--y);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){
+  .split{grid-template-columns:1fr}
+  .side{padding:22px 22px 0;border:0;min-height:0;gap:28px}
+  .hero-t .a{font-size:clamp(46px,16vw,84px)}.hero-t .b{font-size:clamp(34px,11vw,60px)}
+  .hero-t p,.road{display:none}
+  .stripe{position:relative;margin:26px -22px 0}
+  .main{padding:8px 22px 40px}
+  .back{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body class="antialiased min-h-screen flex items-center justify-center px-4">
+<body>
+<div class="split">
+  <aside class="side">
+    <a href="/b2b" class="brand"><img src="/static/img/logo-circle.png" alt="" width="36" height="36">TAXI WATCHER</a>
+    <div class="hero-t"><b class="a">Парк</b><b class="b">на связи</b><p>Остаток запросов, активность ключа и история обращений — в личном кабинете.</p></div>
+    <div class="road" aria-hidden="true"><svg class="car" viewBox="0 0 92 50"><rect x="6" y="20" width="80" height="22" rx="9" fill="#FFD21F" stroke="#0A0C0F" stroke-width="3"/><path d="M22 20l8-12h28l10 12" fill="#FFD21F" stroke="#0A0C0F" stroke-width="3" stroke-linejoin="round"/><rect x="36" y="2" width="20" height="7" rx="2" fill="#0A0C0F"/><circle cx="26" cy="42" r="7" fill="#0A0C0F"/><circle cx="68" cy="42" r="7" fill="#0A0C0F"/><circle cx="26" cy="42" r="2.500" fill="#FFD21F"/><circle cx="68" cy="42" r="2.500" fill="#FFD21F"/></svg></div>
+    <div class="stripe" aria-hidden="true"></div>
+  </aside>
 
-    <div class="w-full max-w-md">
-        <div class="bg-obsidian rounded-2xl p-8 md:p-12 relative overflow-hidden shadow-2xl border border-ash border-opacity-30">
-            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-circuit-teal to-signal-violet"></div>
-
-            <div class="flex items-center space-x-3 mb-8">
-                <div class="brand">
-                    <img src="/static/img/full-logo.png" alt="Taxi Watcher">
-                </div>
-            </div>
-
-            {% if error %}
-            <div class="mb-6 p-3 bg-red-500 bg-opacity-10 border-l-2 border-red-500 rounded-lg">
-                <p class="text-red-400 text-sm">{{ error }}</p>
-            </div>
-            {% endif %}
-
-            <form method="POST" action="/b2b/login" class="space-y-5">
-                <div>
-                    <label class="block text-silver text-xs font-medium mb-2">Email</label>
-                    <input type="email" name="email" required autofocus
-                           class="input-field" placeholder="you@company.com">
-                </div>
-                <div>
-                    <label class="block text-silver text-xs font-medium mb-2">Пароль</label>
-                    <input type="password" name="password" required
-                           class="input-field" placeholder="••••••••">
-                </div>
-                <button type="submit" class="btn-primary">
-                    Войти в личный кабинет
-                </button>
-            </form>
-
-            <div class="mt-6 pt-6 border-t border-ash border-opacity-30">
-                <p class="text-xs text-smoke text-center">
-                    Нет доступа? Запросите ключ на B2B-лендинге.
-                </p>
-                <a href="/b2b" class="block text-center text-xs text-silver hover:text-paper-white mt-3 transition">
-                    ← B2B лендинг
-                </a>
-            </div>
-        </div>
+  <main class="main">
+    <a href="/b2b" class="back"><svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>На главную</a>
+    <div class="formbox">
+      <span class="chip">Личный кабинет</span>
+      <h1>Добро пожаловать</h1>
+      <p class="sub">Войдите по эл. почте и паролю, которые мы вам выдали.</p>
+      {% if error %}<div class="err" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.500v.01"/></svg><span>{{ error }}</span></div>{% endif %}
+      <form method="post" action="/b2b/login" id="f">
+        <label><span>Эл. почта</span><div class="in">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <input type="email" name="email" required autofocus autocomplete="username" inputmode="email" placeholder="you@company.com">
+        </div></label>
+        <label><span>Пароль</span><div class="in">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+          <input type="password" name="password" id="pw" required autocomplete="current-password" placeholder="••••••••">
+          <button type="button" class="eye" id="eye" aria-label="Показать пароль"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div></label>
+        <button type="submit" class="btn" id="go">Войти <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="alt">Нет доступа? Регистрации нет — <a href="/b2b#form">оставьте заявку</a>, и мы свяжемся с вами.</p>
     </div>
+  </main>
+</div>
+<script>
+(function(){
+  var pw=document.getElementById('pw'),eye=document.getElementById('eye');
+  eye.addEventListener('click',function(){
+    var s=pw.type==='password';pw.type=s?'text':'password';
+    eye.setAttribute('aria-label',s?'Скрыть пароль':'Показать пароль');
+  });
+  var f=document.getElementById('f'),go=document.getElementById('go');
+  f.addEventListener('submit',function(){go.disabled=true;go.firstChild.textContent='Входим… '});
+  window.addEventListener('pageshow',function(){go.disabled=false;go.firstChild.textContent='Войти '});
+})();
+</script>
 </body>
 </html>

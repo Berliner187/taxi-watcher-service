@@ -1,10 +1,12 @@
+from datetime import datetime
+
 from fastapi import Header, HTTPException, Depends, status, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
 from app.db.models import ApiKey, B2BUser
-from app.services.limiter import RateLimiter
+from app.services.limiter import RateLimiter, effective_expiry
 from app.services.auth import is_admin, is_b2b_user
 
 
@@ -12,10 +14,8 @@ async def get_valid_api_key(
     x_api_key: str = Header(..., alias="X-API-Key"),
     db: AsyncSession = Depends(get_db),
 ) -> ApiKey:
-    """Валидация X-API-Key + проверка лимитов в Redis (RPM и месячная квота)."""
-    # 1. Поиск ключа в SQLite
-    stmt = select(ApiKey).where(ApiKey.key == x_api_key)
-    res = await db.execute(stmt)
+    """Валидация X-API-Key: активность, срок, RPM и остаток пакета запросов."""
+    res = await db.execute(select(ApiKey).where(ApiKey.key == x_api_key))
     api_key_obj = res.scalar_one_or_none()
 
     if not api_key_obj or not api_key_obj.is_active:
@@ -24,10 +24,16 @@ async def get_valid_api_key(
             detail="Invalid or deactivated API Key.",
         )
 
-    # 2. Проверка лимитов в Redis
+    expiry = effective_expiry(api_key_obj.expires_at)
+    if expiry and expiry <= datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="API Key expired.",
+        )
+
     await RateLimiter.check_and_increment(
-        key_str=api_key_obj.key,
-        monthly_limit=api_key_obj.limit_monthly,
+        db=db,
+        key_id=api_key_obj.id,
         rpm_limit=api_key_obj.rate_limit_per_minute,
     )
 

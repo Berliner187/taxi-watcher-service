@@ -44,19 +44,19 @@ async def calculate_taxi_price(
             "timestamp": int(time.time()),
             "data": data,
         }
-    except HTTPException:
+    except HTTPException as e:
+        status_code = e.status_code  # раньше в лог всегда писалось 200
         raise
     except Exception as e:
         status_code = 500
         raise HTTPException(status_code=500, detail=f"Price lookup error: {str(e)}")
     finally:
-        # Асинхронное логирование запроса в БД
+        # Запись в лог = списание 1 запроса (в т.ч. если ответ отдан из кэша)
         duration_ms = int((time.time() - start_time) * 1000)
-        log = RequestLog(
+        db.add(RequestLog(
             api_key_id=api_key.id,
             endpoint="/api/v1/estimate",
             status_code=status_code,
             response_time_ms=duration_ms,
-        )
-        db.add(log)
+        ))
         await db.commit()

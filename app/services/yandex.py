@@ -63,7 +63,6 @@ class YandexTaxiService:
         Возвращает (latitude, longitude).
         """
         async with httpx.AsyncClient(timeout=8.0) as client:
-            # 1. Пробуем OpenCage
             if settings.OPENCAGE_API_KEY:
                 try:
                     resp = await client.get(
@@ -78,7 +77,6 @@ class YandexTaxiService:
                 except Exception as e:
                     print(f"[GEOCODE_OPENCAGE_ERROR] {e}")
 
-            # 2. Бесплатный резервный ArcGIS (тот самый geocoder.arcgis из твоего бота)
             try:
                 resp = await client.get(
                     ARCGIS_GEOCODE_URL,
@@ -89,7 +87,7 @@ class YandexTaxiService:
                     candidates = data.get("candidates")
                     if candidates:
                         loc = candidates[0]["location"]
-                        return float(loc["y"]), float(loc["x"])  # y = lat, x = lon
+                        return float(loc["y"]), float(loc["x"])
             except Exception as e:
                 print(f"[GEOCODE_ARCGIS_ERROR] {e}")
 
